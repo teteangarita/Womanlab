@@ -1,6 +1,10 @@
 
 http://localhost:3390/admin/login.php
 
+## Mercado Pago
+
+Las nuevas compras usan Mercado Pago Checkout Pro, desactivado por defecto. Consulta [la guía de integración](cpanel/MERCADO_PAGO.md) para migración, credenciales, webhook, cron, pruebas y límites antes de habilitarlo. Las secciones TUU de esta página son históricas y no describen el checkout actual; el callback anterior se conserva para transacciones pendientes y la emisión DTE sigue siendo independiente.
+
 Usuario de prueba: admin@example.test
 Contraseña temporal: AuditOnly-2026-Test!
 
@@ -16,7 +20,7 @@ La versión PHP conectada a MariaDB está en `public_html/`; ejecuta `php -S loc
 
 Este despliegue usa PHP 8.2 y Apache en Docker. Render sirve únicamente `public_html` desde `/var/www/html`; el código privado y Composer quedan en `/var/www/womanlab-core` y `/var/www/vendor`. No se incluye `.env` en la imagen. Se necesita una base MySQL o MariaDB externa accesible desde Render.
 
-**Pagos aún no aptos para producción:** el webhook valida el formulario firmado y procesa estados de forma idempotente, pero la interoperabilidad de esta cuenta, el identificador de transacción y la conciliación deben validarse con TUU. El checkout está desactivado por defecto; `TUU_CHECKOUT_ENABLED=1` permite iniciar pagos con la configuración seleccionada. Mantén `0` en producción hasta completar pruebas sandbox y validación del proveedor.
+**Pagos aún no aptos para producción:** Mercado Pago debe validarse con credenciales de prueba reales y requiere configurar el trabajador, la supervisión y la conciliación. La idempotencia de los reintentos del checkout se controla en la aplicación. Mantén `MP_CHECKOUT_ENABLED=0` hasta completar esas verificaciones.
 
 ### 1. Crear y preparar MySQL externo
 

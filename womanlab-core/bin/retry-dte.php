@@ -6,7 +6,7 @@ $db = WomanLab\Support\Database::connection();
 $ids = $db->query(
     "SELECT id FROM ordenes
      WHERE estado = 'PAGADA'
-       AND (dte_estado = 'ERROR' OR (dte_estado = 'EMITIENDO' AND actualizado_en < DATE_SUB(NOW(), INTERVAL 15 MINUTE)))
+       AND (dte_estado IN ('ERROR', 'pending_retry') OR (dte_estado = 'EMITIENDO' AND actualizado_en < DATE_SUB(NOW(), INTERVAL 15 MINUTE)))
      ORDER BY actualizado_en LIMIT 50"
 )->fetchAll(PDO::FETCH_COLUMN);
 
@@ -17,7 +17,7 @@ foreach ($ids as $id) {
         $query->execute([$id]);
         $order = $query->fetch();
         if (!$order || $order['estado'] !== 'PAGADA'
-            || !in_array($order['dte_estado'], ['ERROR', 'EMITIENDO'], true)
+            || !in_array($order['dte_estado'], ['ERROR', 'pending_retry', 'EMITIENDO'], true)
             || ($order['dte_estado'] === 'EMITIENDO' && strtotime($order['actualizado_en']) >= time() - 900)) {
             $db->commit();
             continue;

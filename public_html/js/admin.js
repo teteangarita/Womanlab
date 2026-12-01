@@ -151,8 +151,9 @@ document.addEventListener('DOMContentLoaded', () => {
       customer.append(element('small', order.cliente_email), element('small', order.cliente_telefono));
       const items = element('td', order.items.map(item => `${item.cantidad} x ${item.nombre}`).join(', '));
       const amount = element('td', '$' + Number(order.monto_total).toLocaleString('es-CL'));
-      const status = element('td', order.estado, `status-${order.estado.toLowerCase()}`);
-      const transaction = element('td', order.tuu_transaction_id || '—');
+      const statusLabels = { paid_out_of_stock: 'Pagada sin stock', refunded: 'Reembolsada' };
+      const status = element('td', statusLabels[order.estado] || order.estado, `status-${order.estado.toLowerCase()}`);
+      const transaction = element('td', order.mp_payment_id || order.tuu_transaction_id || '—');
       row.append(dateCell, customer, items, amount, status, transaction);
       ordersTable.append(row);
     });

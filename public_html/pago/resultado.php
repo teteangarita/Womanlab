@@ -21,7 +21,7 @@ header('X-Content-Type-Options: nosniff');
   <main class="admin-auth-panel">
     <a class="admin-brand" href="<?= $base ?>/">WOMAN <span>LAB</span></a>
     <h1 id="paymentTitle">Verificando tu pago</h1>
-    <p id="paymentMessage" role="status" aria-live="polite">Estamos confirmando el estado de la transacción con TUU.</p>
+    <p id="paymentMessage" role="status" aria-live="polite">Estamos confirmando el estado de la transacción con Mercado Pago.</p>
     <p id="paymentDetails"></p>
     <a class="button-secondary" href="<?= $base ?>/">Volver a Woman Lab</a>
   </main>

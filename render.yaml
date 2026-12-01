@@ -17,6 +17,14 @@ services:
         value: "3306"
       - key: DB_SSL_CA_PEM
         sync: false
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MP_PUBLIC_KEY
+        sync: false
+      - key: MP_WEBHOOK_SECRET
+        sync: false
+      - key: MP_CHECKOUT_ENABLED
+        value: "0"
       - key: TUU_API_URL
         value: https://frontend-api.payment.haulmer.dev/v1/payment
       - key: TUU_ACCOUNT_ID

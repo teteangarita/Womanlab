@@ -1,5 +1,7 @@
 # Despliegue en cPanelHost
 
+**Aviso:** la configuración de checkout TUU descrita más abajo es histórica. Para la pasarela actual y sus requisitos de operación, utiliza [MERCADO_PAGO.md](MERCADO_PAGO.md). La configuración TUU solo puede seguir siendo necesaria para callbacks antiguos o DTE.
+
 ## Antes de comenzar
 
 Esta guía prepara el hosting y la base de datos. El checkout está desactivado por defecto con `TUU_CHECKOUT_ENABLED=0`; habilítalo solo después de probar sandbox. El callback firmado procesa `completed` de forma transaccional e idempotente y descuenta stock; `pending` no modifica la orden. El identificador se guarda solo si llega como `x_transaction_id` firmado. Antes de producción, confirma con TUU el contrato de la cuenta, reintentos, concurrencia, conciliación y emisión DTE.

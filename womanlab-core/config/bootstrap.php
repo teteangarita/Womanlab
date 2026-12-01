@@ -29,6 +29,7 @@ foreach ([
     'APP_ENV', 'APP_URL', 'APP_TIMEZONE', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_PASS',
     'TUU_SECRET_KEY', 'TUU_API_URL', 'TUU_ACCOUNT_ID', 'TUU_PAYMENT_HOSTS', 'TUU_CHECKOUT_ENABLED',
     'TUU_DTE_URL', 'MAIL_FROM', 'PUBLIC_UPLOAD_DIR',
+    'MP_ACCESS_TOKEN', 'MP_PUBLIC_KEY', 'MP_WEBHOOK_SECRET', 'MP_CHECKOUT_ENABLED',
 ] as $key) {
     $value = getenv($key);
     if (is_string($value) && ($value !== '' || in_array($key, ['DB_PASSWORD', 'DB_PASS'], true))) {

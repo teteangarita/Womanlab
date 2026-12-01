@@ -95,6 +95,9 @@ final class CartService
             );
             $insert->execute([$code, $userId, $customer['nombre'], $customer['email'], $customer['telefono'], $total]);
             $orderId = (int) $this->db->lastInsertId();
+            $expiryQuery = $this->db->prepare('SELECT expira_en FROM ordenes WHERE id = ?');
+            $expiryQuery->execute([$orderId]);
+            $expiry = new \DateTimeImmutable((string) $expiryQuery->fetchColumn());
             $insertItem = $this->db->prepare(
                 'INSERT INTO orden_items (orden_id, producto_id, cantidad, precio_unitario) VALUES (?, ?, ?, ?)'
             );
@@ -107,6 +110,7 @@ final class CartService
                 'id' => $orderId,
                 'codigo_orden' => $code,
                 'monto_total' => $total,
+                'expira_en' => $expiry->format('Y-m-d\TH:i:sP'),
                 'items' => $orderItems,
             ];
         } catch (\Throwable $error) {

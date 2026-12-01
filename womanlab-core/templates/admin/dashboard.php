@@ -51,10 +51,10 @@
       <form id="orderFilters" class="order-filters">
         <label>Desde<input type="date" name="desde"></label>
         <label>Hasta<input type="date" name="hasta"></label>
-        <label>Estado<select name="estado"><option value="">Todos</option><option>PENDIENTE</option><option>PAGADA</option><option>RECHAZADA</option><option>ANULADA</option></select></label>
+        <label>Estado<select name="estado"><option value="">Todos</option><option>PENDIENTE</option><option>PAGADA</option><option>RECHAZADA</option><option>ANULADA</option><option value="paid_out_of_stock">Pagada sin stock</option><option value="refunded">Reembolsada</option></select></label>
         <button type="submit">Filtrar</button>
       </form>
-      <div class="table-scroll"><table><thead><tr><th>Fecha / orden</th><th>Cliente</th><th>Ítems</th><th>Total</th><th>Estado</th><th>Transacción TUU</th></tr></thead><tbody id="ordersTable"></tbody></table></div>
+      <div class="table-scroll"><table><thead><tr><th>Fecha / orden</th><th>Cliente</th><th>Ítems</th><th>Total</th><th>Estado</th><th>Transacción</th></tr></thead><tbody id="ordersTable"></tbody></table></div>
     </section>
 
     <section class="admin-section" id="customersPanel" aria-labelledby="customersHeading" hidden>

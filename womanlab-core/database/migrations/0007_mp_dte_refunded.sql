@@ -1,0 +1,3 @@
+ALTER TABLE ordenes
+  MODIFY COLUMN estado ENUM('PENDIENTE', 'PAGADA', 'RECHAZADA', 'ANULADA', 'paid_out_of_stock', 'refunded') NOT NULL DEFAULT 'PENDIENTE',
+  MODIFY COLUMN dte_estado ENUM('PENDIENTE', 'EMITIENDO', 'EMITIDO', 'ERROR', 'pending_retry') NULL;

@@ -10,3 +10,6 @@ Options -Indexes
 <Files "webhook_tuu.php">
   Require all granted
 </Files>
+<Files "webhook_mercadopago.php">
+  Require all granted
+</Files>

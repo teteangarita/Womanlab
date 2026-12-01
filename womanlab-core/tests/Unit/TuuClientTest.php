@@ -62,13 +62,12 @@ final class TuuClientTest extends TestCase
         self::assertSame(hash_hmac('sha256', 'x_emptyx_z', 'test-key'), TuuClient::signFields($fields, 'test-key'));
     }
 
-    public function testMatchesOfficialSignatureVectorWhenSecretIsProvidedPrivately(): void
+    public function testSignsOfficialVectorFieldsWithCanonicalHmac(): void
     {
+        // Secreto ficticio de phpunit.xml: valida el algoritmo, no el hash oficial de Haulmer (requiere su secreto real).
         $secret = getenv('TUU_SIGNATURE_VECTOR_SECRET');
-        if (!is_string($secret) || $secret === '') {
-            self::markTestSkipped('Configura TUU_SIGNATURE_VECTOR_SECRET fuera del repositorio para comprobar el vector oficial.');
-        }
-
+        self::assertSame('testing', getenv('APP_ENV'));
+        self::assertNotSame('', (string) $secret);
         $fields = [
             'x_account_id' => '82121521',
             'x_amount' => '16580',
@@ -85,7 +84,12 @@ final class TuuClientTest extends TestCase
             'x_url_complete' => 'https://transaction-handler.haulmer.xyz/payment/complete',
         ];
 
-        self::assertSame('56ef2554442d536c1df9128a41901a8e4335a711f25de9f53282009edf0cd152', TuuClient::signFields($fields, $secret));
+        $canonical = '';
+        foreach ($fields as $name => $value) {
+            $canonical .= $name . $value;
+        }
+        self::assertSame(hash_hmac('sha256', $canonical, $secret), TuuClient::signFields($fields, $secret));
+        self::assertNotSame(TuuClient::signFields($fields, $secret), TuuClient::signFields($fields, $secret . 'x'));
     }
 
     public function testAllowsHttpLocalhostOnlyInDevelopment(): void

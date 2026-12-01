@@ -94,9 +94,12 @@ final class AdminController
     private static function orders(PDO $db): never
     {
         $status = strtoupper((string) ($_GET['estado'] ?? ''));
+        if (in_array($status, ['PAID_OUT_OF_STOCK', 'REFUNDED'], true)) {
+            $status = strtolower($status);
+        }
         $from = (string) ($_GET['desde'] ?? '');
         $to = (string) ($_GET['hasta'] ?? '');
-        $allowedStatuses = ['', 'PENDIENTE', 'PAGADA', 'RECHAZADA', 'ANULADA'];
+        $allowedStatuses = ['', 'PENDIENTE', 'PAGADA', 'RECHAZADA', 'ANULADA', 'paid_out_of_stock', 'refunded'];
         if (!in_array($status, $allowedStatuses, true)
             || ($from !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $from))
             || ($to !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to))) {

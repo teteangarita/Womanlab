@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0b553c0060dc88261299b32277ed5408",
+    "content-hash": "16d554c58609377415c3e1fd1920ebf5",
     "packages": [
         {
             "name": "graham-campbell/result-type",
@@ -68,6 +68,48 @@
             ],
             "time": "2026-08-24T09:06:52+00:00",
             "published-time": "2026-08-24T09:07:57+00:00"
+        },
+        {
+            "name": "mercadopago/dx-php",
+            "version": "3.16.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/mercadopago/sdk-php.git",
+                "reference": "faf12a0f2a01a1cee095621f9ed31aecbe16891b"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/mercadopago/sdk-php/zipball/faf12a0f2a01a1cee095621f9ed31aecbe16891b",
+                "reference": "faf12a0f2a01a1cee095621f9ed31aecbe16891b",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.22",
+                "phpunit/phpunit": "^11.0",
+                "squizlabs/php_codesniffer": ">=3.13.6",
+                "symfony/console": "^7.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MercadoPago\\": "src/MercadoPago"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Mercado Pago PHP SDK",
+            "homepage": "https://github.com/mercadopago/sdk-php",
+            "support": {
+                "issues": "https://github.com/mercadopago/sdk-php/issues",
+                "source": "https://github.com/mercadopago/sdk-php/tree/3.16.1"
+            },
+            "time": "2026-11-24T03:45:13+00:00",
+            "published-time": "2026-11-24T03:47:52+00:00"
         },
         {
             "name": "phpoption/phpoption",
@@ -2287,11 +2329,11 @@
     "platform": {
         "php": ">=8.2",
         "ext-curl": "*",
-        "ext-pdo": "*",
-        "ext-pdo_mysql": "*",
+        "ext-fileinfo": "*",
         "ext-json": "*",
         "ext-mbstring": "*",
-        "ext-fileinfo": "*"
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"

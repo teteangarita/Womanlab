@@ -624,20 +624,25 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     btnStartPayment.disabled = true;
-    paymentMessage.textContent = 'Conectando con TUU…';
+    paymentMessage.textContent = 'Conectando con Mercado Pago…';
 
     try {
-      console.log('[DEBUG checkout] click Continuar con Haulmer', { url: `${storefrontBasePath}/api/checkout.php`, payload, cart });
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload)));
+      const payloadHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      const stored = JSON.parse(sessionStorage.getItem('womanlab_checkout_attempt') || 'null');
+      const attempt = stored && stored.payloadHash === payloadHash ? stored : { payloadHash, id: crypto.randomUUID() };
+      sessionStorage.setItem('womanlab_checkout_attempt', JSON.stringify(attempt));
+      payload.checkout_attempt_id = attempt.id;
       const response = await fetch(`${storefrontBasePath}/api/checkout.php`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       const result = await response.json();
-      console.log('[DEBUG checkout] respuesta', response.status, result);
 
       if (!response.ok || !result.payment_url) {
-        throw new Error(result.message || result.error || 'No se pudo iniciar el pago. Inténtalo nuevamente.');
+        const orderInfo = result.codigo_orden ? ` Pedido: ${result.codigo_orden}.` : '';
+        throw new Error((result.message || result.error || 'No se pudo iniciar el pago.') + orderInfo);
       }
 
       const paymentUrl = new URL(result.payment_url);
@@ -647,7 +652,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       window.location.assign(paymentUrl.toString());
     } catch (error) {
-      console.error('[DEBUG checkout] error', error);
       paymentMessage.textContent = error.message || 'No se pudo conectar con el proveedor. Contacta a Woman Lab.';
       btnStartPayment.disabled = false;
     }

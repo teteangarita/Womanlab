@@ -25,9 +25,19 @@ document.addEventListener('DOMContentLoaded', () => {
         message.textContent = `La transacción fue confirmada. Total: $${Number(order.monto_total).toLocaleString('es-CL')} CLP.`;
         return true;
       }
+      if (order.estado === 'refunded') {
+        title.textContent = 'Pago reembolsado';
+        message.textContent = 'El pago de este pedido fue reembolsado o revertido. Contacta a Woman Lab si necesitas ayuda.';
+        return true;
+      }
+      if (order.estado === 'paid_out_of_stock') {
+        title.textContent = 'Pago recibido';
+        message.textContent = 'Tu pago fue recibido, pero el pedido requiere revisión de disponibilidad. Contacta a Woman Lab con el código del pedido.';
+        return true;
+      }
       if (order.estado === 'RECHAZADA' || order.estado === 'ANULADA') {
         title.textContent = 'Pago no aprobado';
-        message.textContent = 'TUU no confirmó el pago. Puedes volver a Woman Lab e intentarlo nuevamente.';
+        message.textContent = 'El pedido no pudo confirmarse. Si realizaste el pago, contacta a Woman Lab con el código del pedido.';
         return true;
       }
       if (attempts >= 30) message.textContent = 'El pago sigue pendiente. La confirmación puede tardar; conserva el código de pedido.';

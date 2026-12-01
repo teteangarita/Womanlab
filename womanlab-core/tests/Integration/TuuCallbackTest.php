@@ -66,7 +66,8 @@ final class TuuCallbackTest extends TestCase
         $fields = $this->fields('failed');
         $fields['x_amount'] = '12346';
         self::assertSame(['amount_mismatch', 409], $callback->process($fields));
-        $fields['x_reference'] = strtoupper($this->order['codigo_orden']);
+        // Los códigos ORD-* ya son mayúsculas; la colación ci los encuentra, pero hash_equals debe rechazarlos.
+        $fields['x_reference'] = strtolower($this->order['codigo_orden']);
         self::assertSame(['order_not_found', 404], $callback->process($fields));
         self::assertSame('PENDIENTE', $this->orderState());
         self::assertSame(2, $this->stock());
