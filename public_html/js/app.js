@@ -26,6 +26,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const toast = document.getElementById('toast');
   const toastMsg = document.getElementById('toastMsg');
 
+  const accountToggleBtn = document.getElementById('accountToggleBtn');
+  const accountModal = document.getElementById('accountModal');
+  const btnCloseAccountModal = document.getElementById('btnCloseAccountModal');
+  const accountGuestView = document.getElementById('accountGuestView');
+  const accountLoggedInView = document.getElementById('accountLoggedInView');
+  const accountUserName = document.getElementById('accountUserName');
+  const tabLoginBtn = document.getElementById('tabLoginBtn');
+  const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  const loginMessage = document.getElementById('loginMessage');
+  const registerMessage = document.getElementById('registerMessage');
+  const btnLogin = document.getElementById('btnLogin');
+  const btnRegister = document.getElementById('btnRegister');
+  const btnLogout = document.getElementById('btnLogout');
+  const btnViewOrders = document.getElementById('btnViewOrders');
+  const ordersModal = document.getElementById('ordersModal');
+  const btnCloseOrdersModal = document.getElementById('btnCloseOrdersModal');
+  const ordersList = document.getElementById('ordersList');
+
+  let currentUser = null;
+  let currentCsrfToken = '';
+
   function formatCurrency(val) {
     return '$' + Math.round(val).toLocaleString('es-CL');
   }
@@ -577,6 +600,184 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
   });
+
+  async function authRequest(action, body) {
+    const response = await fetch(`${storefrontBasePath}/api/auth.php?action=${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    });
+    const result = await response.json();
+    return { ok: response.ok, status: response.status, result };
+  }
+
+  function renderAccountView() {
+    if (currentUser) {
+      accountGuestView.style.display = 'none';
+      accountLoggedInView.style.display = 'block';
+      accountUserName.textContent = currentUser.nombre || currentUser.email;
+    } else {
+      accountGuestView.style.display = 'block';
+      accountLoggedInView.style.display = 'none';
+      showLoginTab();
+    }
+  }
+
+  async function refreshSession() {
+    const { ok, result } = await authRequest('me');
+    if (ok) {
+      currentUser = result.user || null;
+      currentCsrfToken = result.csrf_token || '';
+    }
+    renderAccountView();
+  }
+
+  function showLoginTab() {
+    loginForm.style.display = 'block';
+    registerForm.style.display = 'none';
+    tabLoginBtn.className = 'btn btn-primary';
+    tabRegisterBtn.className = 'btn btn-secondary';
+  }
+
+  function showRegisterTab() {
+    loginForm.style.display = 'none';
+    registerForm.style.display = 'block';
+    tabLoginBtn.className = 'btn btn-secondary';
+    tabRegisterBtn.className = 'btn btn-primary';
+  }
+
+  tabLoginBtn.addEventListener('click', showLoginTab);
+  tabRegisterBtn.addEventListener('click', showRegisterTab);
+
+  accountToggleBtn.addEventListener('click', async () => {
+    accountModal.classList.add('open');
+    await refreshSession();
+  });
+
+  btnCloseAccountModal.addEventListener('click', () => {
+    accountModal.classList.remove('open');
+  });
+
+  loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    btnLogin.disabled = true;
+    loginMessage.textContent = 'Ingresando…';
+    try {
+      const formData = new FormData(loginForm);
+      const { ok, result } = await authRequest('login', {
+        email: formData.get('email'),
+        password: formData.get('password')
+      });
+      if (!ok) throw new Error(result.message || result.error || 'No se pudo iniciar sesión.');
+      currentUser = result.user;
+      currentCsrfToken = result.csrf_token || '';
+      loginMessage.textContent = '';
+      loginForm.reset();
+      renderAccountView();
+      showToast('Sesión iniciada correctamente');
+    } catch (error) {
+      loginMessage.textContent = error.message;
+    } finally {
+      btnLogin.disabled = false;
+    }
+  });
+
+  registerForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    btnRegister.disabled = true;
+    registerMessage.textContent = 'Creando cuenta…';
+    try {
+      const formData = new FormData(registerForm);
+      const { ok, result } = await authRequest('register', {
+        nombre: formData.get('nombre'),
+        email: formData.get('email'),
+        password: formData.get('password')
+      });
+      if (!ok) throw new Error(result.message || result.error || 'No se pudo crear la cuenta.');
+      registerMessage.textContent = result.message || 'Revisa tu correo para verificar la cuenta.';
+      registerForm.reset();
+    } catch (error) {
+      registerMessage.textContent = error.message;
+    } finally {
+      btnRegister.disabled = false;
+    }
+  });
+
+  btnLogout.addEventListener('click', async () => {
+    try {
+      await fetch(`${storefrontBasePath}/api/auth.php?action=logout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': currentCsrfToken }
+      });
+    } catch (error) {
+      console.error('Logout failed:', error.message);
+    }
+    currentUser = null;
+    currentCsrfToken = '';
+    renderAccountView();
+    showToast('Sesión cerrada');
+  });
+
+  function renderOrders(orders) {
+    if (!orders || orders.length === 0) {
+      ordersList.innerHTML = `
+        <div style="text-align: center; color: var(--text-muted); margin-top: 1.5rem;">
+          <i class="fa-solid fa-bag-shopping" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.4;"></i>
+          <p>Todavía no tienes compras registradas.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const estadoLabels = {
+      PENDIENTE: 'Pendiente',
+      PAGADA: 'Pagada',
+      RECHAZADA: 'Rechazada',
+      ANULADA: 'Anulada',
+      paid_out_of_stock: 'Pagada (sin stock)',
+      refunded: 'Reembolsada'
+    };
+
+    ordersList.innerHTML = orders.map(order => {
+      const items = (order.items || []).map(item =>
+        `<div class="summary-row"><span>${item.cantidad} x ${escapeHtml(item.nombre)}</span><span>${formatCurrency(item.precio_unitario * item.cantidad)}</span></div>`
+      ).join('');
+      return `
+        <div class="glass-panel" style="padding: 1.25rem; margin-bottom: 1rem;">
+          <div class="summary-row" style="margin-bottom: 0.5rem;">
+            <strong>${escapeHtml(order.codigo_orden)}</strong>
+            <span>${escapeHtml(estadoLabels[order.estado] || order.estado)}</span>
+          </div>
+          <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">${escapeHtml(order.creado_en)}</div>
+          ${items}
+          <div class="summary-row total" style="margin-top: 0.5rem;">
+            <span>Total</span>
+            <span>${formatCurrency(order.monto_total)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  btnViewOrders.addEventListener('click', async () => {
+    accountModal.classList.remove('open');
+    ordersModal.classList.add('open');
+    ordersList.innerHTML = '<p style="text-align:center;color:var(--text-muted);">Cargando…</p>';
+    try {
+      const response = await fetch(`${storefrontBasePath}/api/my_orders.php`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || result.error || 'No se pudieron cargar tus compras.');
+      renderOrders(result.orders);
+    } catch (error) {
+      ordersList.innerHTML = `<p style="text-align:center;color:var(--text-muted);">${escapeHtml(error.message)}</p>`;
+    }
+  });
+
+  btnCloseOrdersModal.addEventListener('click', () => {
+    ordersModal.classList.remove('open');
+  });
+
+  refreshSession();
 
   btnProceedToCheckout.addEventListener('click', () => {
     if (cart.length === 0) {
