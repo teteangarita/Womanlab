@@ -65,6 +65,42 @@ final class MercadoPagoProcessorTest extends TestCase
         self::assertSame(1, $this->stock());
     }
 
+    public function testApprovedReturnConfirmsOrderAndIsIdempotent(): void
+    {
+        $payment = $this->payment();
+        $processor = $this->processor();
+        $processor->reconcileReturn($this->order['codigo_orden'], (string) $payment['id'], $payment);
+        $processor->reconcileReturn($this->order['codigo_orden'], (string) $payment['id'], $payment);
+
+        self::assertSame('PAGADA', $this->state());
+        self::assertSame(1, $this->stock());
+        $requestId = 'return-' . hash('sha256', $this->order['codigo_orden'] . ':' . $payment['id']);
+        $query = $this->db->prepare('SELECT id FROM mp_webhook_events WHERE request_id = ?');
+        $query->execute([$requestId]);
+        $eventId = (int) $query->fetchColumn();
+        self::assertGreaterThan(0, $eventId);
+        $this->events[] = $eventId;
+        $receipt = $this->db->prepare('SELECT status FROM payment_receipts WHERE order_id = ?');
+        $receipt->execute([$this->order['id']]);
+        self::assertSame('pending', $receipt->fetchColumn());
+    }
+
+    public function testReturnRejectsPaymentForAnotherOrder(): void
+    {
+        $payment = $this->payment();
+        $payment['external_reference'] = 'ORD-20261202-ABCDEF01';
+
+        try {
+            $this->processor()->reconcileReturn($this->order['codigo_orden'], (string) $payment['id'], $payment);
+            self::fail('El retorno no debe confirmar un pago asociado a otro pedido.');
+        } catch (RuntimeException $error) {
+            self::assertStringContainsString('no coincide', $error->getMessage());
+        }
+
+        self::assertSame('PENDIENTE', $this->state());
+        self::assertSame(2, $this->stock());
+    }
+
     public function testWrongAmountDoesNotCreditOrderAndIsAudited(): void
     {
         $event = $this->event();

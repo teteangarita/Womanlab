@@ -392,12 +392,25 @@ document.addEventListener('DOMContentLoaded', () => {
     console.error('Site content unavailable:', error.message);
   });
 
-  function showToast(msg) {
+  function showToast(msg, duration = 2800) {
     toastMsg.textContent = msg;
     toast.classList.add('show');
     setTimeout(() => {
       toast.classList.remove('show');
-    }, 2800);
+    }, duration);
+  }
+
+  const paymentNotice = sessionStorage.getItem('womanlab_payment_notice');
+  if (paymentNotice) {
+    sessionStorage.removeItem('womanlab_payment_notice');
+    const [status, orderCode] = paymentNotice.split(':');
+    if (/^ORD-[0-9]{8}-[A-F0-9]{8}$/.test(orderCode || '')) {
+      if (status === 'paid') {
+        showToast(`¡Pago confirmado! Tu compra ${orderCode} fue aprobada.`, 6000);
+      } else if (status === 'review') {
+        showToast(`Pago recibido. Estamos revisando el pedido ${orderCode}.`, 6000);
+      }
+    }
   }
 
   function updateCartUI() {

@@ -127,6 +127,104 @@ final class MercadoPagoProcessor
         return $sent;
     }
 
+    public function reconcileReturn(string $orderCode, string $paymentId, array $payment): array
+    {
+        if (preg_match('/^ORD-[0-9]{8}-[A-F0-9]{8}$/D', $orderCode) !== 1
+            || preg_match('/^[0-9]{1,18}$/D', $paymentId) !== 1
+            || (string) ($payment['id'] ?? '') !== $paymentId
+            || (string) ($payment['external_reference'] ?? '') !== $orderCode) {
+            throw new RuntimeException('El pago no coincide con el pedido de retorno.');
+        }
+
+        $orderQuery = $this->db->prepare('SELECT estado, mp_payment_id FROM ordenes WHERE codigo_orden = ? LIMIT 1');
+        $orderQuery->execute([$orderCode]);
+        $order = $orderQuery->fetch(PDO::FETCH_ASSOC);
+        if (!$order) {
+            throw new RuntimeException('El pedido de retorno no existe.');
+        }
+        if (($payment['status'] ?? '') !== 'approved'
+            || ($order['estado'] === 'PAGADA' && (string) $order['mp_payment_id'] === $paymentId)) {
+            return $this->orderStatus($orderCode);
+        }
+
+        $requestId = 'return-' . hash('sha256', $orderCode . ':' . $paymentId);
+        $rawPayload = json_encode([
+            'type' => 'payment',
+            'data' => ['id' => $paymentId],
+            'source' => 'verified_return',
+        ], JSON_THROW_ON_ERROR);
+        $token = bin2hex(random_bytes(16));
+
+        $this->db->beginTransaction();
+        try {
+            $insert = $this->db->prepare(
+                'INSERT INTO mp_webhook_events (request_id, payment_id, raw_payload) VALUES (?, ?, ?)
+                 ON DUPLICATE KEY UPDATE request_id = VALUES(request_id)'
+            );
+            $insert->execute([$requestId, $paymentId, $rawPayload]);
+            $eventQuery = $this->db->prepare('SELECT id, processed_at FROM mp_webhook_events WHERE request_id = ? FOR UPDATE');
+            $eventQuery->execute([$requestId]);
+            $storedEvent = $eventQuery->fetch(PDO::FETCH_ASSOC);
+            if (!$storedEvent || $storedEvent['processed_at'] !== null) {
+                $this->db->commit();
+                return $this->orderStatus($orderCode);
+            }
+
+            $claim = $this->db->prepare(
+                'UPDATE mp_webhook_events
+                 SET lock_token = ?, locked_until = DATE_ADD(NOW(), INTERVAL 2 MINUTE), attempts = attempts + 1
+                 WHERE id = ? AND processed_at IS NULL AND available_at <= NOW()
+                   AND (locked_until IS NULL OR locked_until < NOW())'
+            );
+            $claim->execute([$token, $storedEvent['id']]);
+            if ($claim->rowCount() !== 1) {
+                $this->db->commit();
+                return $this->orderStatus($orderCode);
+            }
+
+            $eventQuery = $this->db->prepare('SELECT id, payment_id, raw_payload FROM mp_webhook_events WHERE id = ? AND lock_token = ?');
+            $eventQuery->execute([$storedEvent['id'], $token]);
+            $event = $eventQuery->fetch(PDO::FETCH_ASSOC);
+            if (!$event) {
+                throw new RuntimeException('No se pudo reservar la confirmación de retorno.');
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+
+        try {
+            $this->apply($event, $token, $payment);
+        } catch (Throwable $error) {
+            $retry = $this->db->prepare(
+                'UPDATE mp_webhook_events
+                 SET last_error = ?, available_at = DATE_ADD(NOW(), INTERVAL 5 MINUTE),
+                     locked_until = NULL, lock_token = NULL
+                 WHERE id = ? AND lock_token = ? AND processed_at IS NULL'
+            );
+            $retry->execute([substr($error->getMessage(), 0, 255), $event['id'], $token]);
+            throw $error;
+        }
+
+        return $this->orderStatus($orderCode);
+    }
+
+    private function orderStatus(string $orderCode): array
+    {
+        $query = $this->db->prepare(
+            'SELECT codigo_orden, monto_total, estado, actualizado_en FROM ordenes WHERE codigo_orden = ? LIMIT 1'
+        );
+        $query->execute([$orderCode]);
+        $order = $query->fetch(PDO::FETCH_ASSOC);
+        if (!$order) {
+            throw new RuntimeException('El pedido de retorno no existe.');
+        }
+        return $order;
+    }
+
     public function apply(array $event, string $token, array $payment): void
     {
         $paymentId = (string) ($payment['id'] ?? '');
