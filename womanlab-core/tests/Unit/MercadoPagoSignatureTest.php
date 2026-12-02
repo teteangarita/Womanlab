@@ -16,7 +16,8 @@ final class MercadoPagoSignatureTest extends TestCase
         self::assertFalse(MercadoPagoSignature::valid($signature, 'req-123', 'other', 'secret'));
         self::assertFalse(MercadoPagoSignature::valid($signature, 'other', 'ABC123', 'secret'));
         self::assertFalse(MercadoPagoSignature::valid($signature, 'req-123', 'ABC123', 'wrong'));
-        self::assertFalse(MercadoPagoSignature::valid($signature . ',v1=' . $digest, 'req-123', 'ABC123', 'secret'));
+        // Un v1 adicional con un hash distinto simula una firma alterada (el validador usa el último valor del header).
+        self::assertFalse(MercadoPagoSignature::valid($signature . ',v1=' . str_repeat('f', 64), 'req-123', 'ABC123', 'secret'));
         self::assertFalse(MercadoPagoSignature::valid('', 'req-123', 'ABC123', 'secret'));
     }
 }

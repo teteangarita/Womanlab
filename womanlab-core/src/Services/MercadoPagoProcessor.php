@@ -11,21 +11,11 @@ final class MercadoPagoProcessor
 {
     /** @var callable(array, array): array */
     private $documentIssuer;
-    /** @var callable(array, array): void */
-    private $receiptMailer;
 
-    public function __construct(
-        private readonly PDO $db,
-        private readonly MercadoPagoClient $client,
-        ?callable $documentIssuer = null,
-        ?callable $receiptMailer = null
-    ) {
+    public function __construct(private readonly PDO $db, private readonly MercadoPagoClient $client, ?callable $documentIssuer = null)
+    {
         $this->documentIssuer = $documentIssuer
             ?? static fn (array $order, array $items): array => (new TuuClient())->issueDocument($order, $items);
-        $this->receiptMailer = $receiptMailer
-            ?? static function (array $order, array $items): void {
-                (new Mailer())->sendPaymentReceipt($order, $items);
-            };
     }
 
     public function run(int $limit = 50): int
@@ -33,246 +23,29 @@ final class MercadoPagoProcessor
         $events = $this->db->query("SELECT id FROM mp_webhook_events WHERE processed_at IS NULL AND available_at <= NOW() AND (locked_until IS NULL OR locked_until < NOW()) ORDER BY id LIMIT " . max(1, min($limit, 500)))->fetchAll(PDO::FETCH_COLUMN);
         $processed = 0;
         foreach ($events as $eventId) {
-            if ($this->processEvent((int) $eventId)) {
-                ++$processed;
-            }
-        }
-        $this->processPendingReceipts();
-        return $processed;
-    }
-
-    public function processReturn(string $orderCode, string $paymentId): array
-    {
-        if (preg_match('/^ORD-[0-9]{8}-[A-F0-9]{8}$/D', $orderCode) !== 1
-            || preg_match('/^[0-9]{1,18}$/D', $paymentId) !== 1) {
-            throw new RuntimeException('Datos del pago de retorno inválidos.');
-        }
-
-        $order = $this->orderStatus($orderCode);
-        if (in_array($order['estado'], ['PAGADA', 'paid_out_of_stock', 'refunded'], true)) {
-            return $order;
-        }
-
-        $payment = $this->client->payment($paymentId);
-        if ((string) ($payment['id'] ?? '') !== $paymentId
-            || (string) ($payment['external_reference'] ?? '') !== $orderCode) {
-            throw new RuntimeException('El pago no coincide con el pedido de retorno.');
-        }
-
-        $eventQuery = $this->db->prepare(
-            'SELECT id FROM mp_webhook_events WHERE payment_id = ? AND processed_at IS NULL ORDER BY id LIMIT 1'
-        );
-        $eventQuery->execute([$paymentId]);
-        $eventId = $eventQuery->fetchColumn();
-        if ($eventId !== false) {
-            $this->processEvent((int) $eventId, $payment);
-            return $this->orderStatus($orderCode);
-        }
-
-        return $this->reconcileReturn($orderCode, $paymentId, $payment);
-    }
-
-    private function processEvent(int $eventId, ?array $payment = null): bool
-    {
-        $token = bin2hex(random_bytes(16));
-        $claim = $this->db->prepare(
-            'UPDATE mp_webhook_events
-             SET lock_token = ?, locked_until = DATE_ADD(NOW(), INTERVAL 2 MINUTE), attempts = attempts + 1
-             WHERE id = ? AND processed_at IS NULL AND available_at <= NOW()
-               AND (locked_until IS NULL OR locked_until < NOW())'
-        );
-        $claim->execute([$token, $eventId]);
-        if ($claim->rowCount() !== 1) {
-            return false;
-        }
-
-        try {
-            $query = $this->db->prepare('SELECT * FROM mp_webhook_events WHERE id = ? AND lock_token = ?');
-            $query->execute([$eventId, $token]);
-            $event = $query->fetch(PDO::FETCH_ASSOC);
-            if (!$event) {
-                throw new RuntimeException('Evento no disponible.');
-            }
-            $payment ??= $this->client->payment((string) $event['payment_id']);
-            $this->apply($event, $token, $payment);
-            return true;
-        } catch (Throwable $error) {
-            error_log('Mercado Pago event ' . $eventId . ' failed: ' . $error->getMessage());
-            $retry = $this->db->prepare(
-                'UPDATE mp_webhook_events
-                 SET last_error = ?, available_at = DATE_ADD(NOW(), INTERVAL 5 MINUTE),
-                     locked_until = NULL, lock_token = NULL
-                 WHERE id = ? AND lock_token = ? AND processed_at IS NULL'
-            );
-            $retry->execute([substr($error->getMessage(), 0, 255), $eventId, $token]);
-            return false;
-        }
-    }
-
-    public function processPendingReceipts(int $limit = 50): int
-    {
-        $limit = max(1, min($limit, 500));
-        $query = $this->db->prepare(
-            "SELECT r.order_id FROM payment_receipts r
-             JOIN ordenes o ON o.id = r.order_id
-             WHERE o.estado IN ('PAGADA', 'paid_out_of_stock')
-               AND ((r.status = 'pending' AND r.available_at <= NOW())
-                 OR (r.status = 'sending' AND r.locked_until < NOW()))
-             ORDER BY r.available_at LIMIT ?"
-        );
-        $query->bindValue(1, $limit, PDO::PARAM_INT);
-        $query->execute();
-        $orderIds = $query->fetchAll(PDO::FETCH_COLUMN);
-        $sent = 0;
-
-        foreach ($orderIds as $orderId) {
-            $claim = $this->db->prepare(
-                "UPDATE payment_receipts SET status = 'sending', attempts = attempts + 1,
-                    locked_until = DATE_ADD(NOW(), INTERVAL 10 MINUTE)
-                 WHERE order_id = ?
-                   AND ((status = 'pending' AND available_at <= NOW())
-                     OR (status = 'sending' AND locked_until < NOW()))"
-            );
-            $claim->execute([(int) $orderId]);
+            $token = bin2hex(random_bytes(16));
+            $claim = $this->db->prepare("UPDATE mp_webhook_events SET lock_token = ?, locked_until = DATE_ADD(NOW(), INTERVAL 2 MINUTE), attempts = attempts + 1 WHERE id = ? AND processed_at IS NULL AND available_at <= NOW() AND (locked_until IS NULL OR locked_until < NOW())");
+            $claim->execute([$token, $eventId]);
             if ($claim->rowCount() !== 1) {
                 continue;
             }
-
             try {
-                $orderQuery = $this->db->prepare(
-                    'SELECT codigo_orden, cliente_nombre, cliente_email, monto_total, estado, mp_payment_id
-                     FROM ordenes WHERE id = ? LIMIT 1'
-                );
-                $orderQuery->execute([(int) $orderId]);
-                $order = $orderQuery->fetch(PDO::FETCH_ASSOC);
-                $itemsQuery = $this->db->prepare(
-                    'SELECT p.nombre, oi.cantidad, oi.precio_unitario
-                     FROM orden_items oi JOIN productos p ON p.id = oi.producto_id
-                     WHERE oi.orden_id = ? ORDER BY p.id'
-                );
-                $itemsQuery->execute([(int) $orderId]);
-                $items = $itemsQuery->fetchAll(PDO::FETCH_ASSOC);
-                if (!$order || $items === []) {
-                    throw new RuntimeException('No se encontraron los datos del pedido para enviar el comprobante.');
+                $query = $this->db->prepare('SELECT * FROM mp_webhook_events WHERE id = ? AND lock_token = ?');
+                $query->execute([$eventId, $token]);
+                $event = $query->fetch(PDO::FETCH_ASSOC);
+                if (!$event) {
+                    throw new RuntimeException('Evento no disponible.');
                 }
-
-                ($this->receiptMailer)($order, $items);
-                $complete = $this->db->prepare(
-                    "UPDATE payment_receipts SET status = 'sent', sent_at = NOW(), locked_until = NULL, last_error = NULL
-                     WHERE order_id = ? AND status = 'sending'"
-                );
-                $complete->execute([(int) $orderId]);
-                ++$sent;
+                $payment = $this->client->payment((string) $event['payment_id']);
+                $this->apply($event, $token, $payment);
+                ++$processed;
             } catch (Throwable $error) {
-                $retry = $this->db->prepare(
-                    "UPDATE payment_receipts SET status = 'pending', available_at = DATE_ADD(NOW(), INTERVAL 1 MINUTE),
-                        locked_until = NULL, last_error = ?
-                     WHERE order_id = ? AND status = 'sending'"
-                );
-                $retry->execute([substr($error->getMessage(), 0, 255), (int) $orderId]);
-                error_log('Payment receipt delivery failed for order ' . $orderId . ': ' . $error->getMessage());
+                error_log('Mercado Pago event ' . $eventId . ' failed: ' . $error->getMessage());
+                $retry = $this->db->prepare("UPDATE mp_webhook_events SET last_error = ?, available_at = DATE_ADD(NOW(), INTERVAL 5 MINUTE), locked_until = NULL, lock_token = NULL WHERE id = ? AND lock_token = ? AND processed_at IS NULL");
+                $retry->execute([substr($error->getMessage(), 0, 255), $eventId, $token]);
             }
         }
-
-        return $sent;
-    }
-
-    public function reconcileReturn(string $orderCode, string $paymentId, array $payment): array
-    {
-        if (preg_match('/^ORD-[0-9]{8}-[A-F0-9]{8}$/D', $orderCode) !== 1
-            || preg_match('/^[0-9]{1,18}$/D', $paymentId) !== 1
-            || (string) ($payment['id'] ?? '') !== $paymentId
-            || (string) ($payment['external_reference'] ?? '') !== $orderCode) {
-            throw new RuntimeException('El pago no coincide con el pedido de retorno.');
-        }
-
-        $orderQuery = $this->db->prepare('SELECT estado, mp_payment_id FROM ordenes WHERE codigo_orden = ? LIMIT 1');
-        $orderQuery->execute([$orderCode]);
-        $order = $orderQuery->fetch(PDO::FETCH_ASSOC);
-        if (!$order) {
-            throw new RuntimeException('El pedido de retorno no existe.');
-        }
-        if (($payment['status'] ?? '') !== 'approved'
-            || ($order['estado'] === 'PAGADA' && (string) $order['mp_payment_id'] === $paymentId)) {
-            return $this->orderStatus($orderCode);
-        }
-
-        $requestId = 'return-' . hash('sha256', $orderCode . ':' . $paymentId);
-        $rawPayload = json_encode([
-            'type' => 'payment',
-            'data' => ['id' => $paymentId],
-            'source' => 'verified_return',
-        ], JSON_THROW_ON_ERROR);
-        $token = bin2hex(random_bytes(16));
-
-        $this->db->beginTransaction();
-        try {
-            $insert = $this->db->prepare(
-                'INSERT INTO mp_webhook_events (request_id, payment_id, raw_payload) VALUES (?, ?, ?)
-                 ON DUPLICATE KEY UPDATE request_id = VALUES(request_id)'
-            );
-            $insert->execute([$requestId, $paymentId, $rawPayload]);
-            $eventQuery = $this->db->prepare('SELECT id, processed_at FROM mp_webhook_events WHERE request_id = ? FOR UPDATE');
-            $eventQuery->execute([$requestId]);
-            $storedEvent = $eventQuery->fetch(PDO::FETCH_ASSOC);
-            if (!$storedEvent || $storedEvent['processed_at'] !== null) {
-                $this->db->commit();
-                return $this->orderStatus($orderCode);
-            }
-
-            $claim = $this->db->prepare(
-                'UPDATE mp_webhook_events
-                 SET lock_token = ?, locked_until = DATE_ADD(NOW(), INTERVAL 2 MINUTE), attempts = attempts + 1
-                 WHERE id = ? AND processed_at IS NULL AND available_at <= NOW()
-                   AND (locked_until IS NULL OR locked_until < NOW())'
-            );
-            $claim->execute([$token, $storedEvent['id']]);
-            if ($claim->rowCount() !== 1) {
-                $this->db->commit();
-                return $this->orderStatus($orderCode);
-            }
-
-            $eventQuery = $this->db->prepare('SELECT id, payment_id, raw_payload FROM mp_webhook_events WHERE id = ? AND lock_token = ?');
-            $eventQuery->execute([$storedEvent['id'], $token]);
-            $event = $eventQuery->fetch(PDO::FETCH_ASSOC);
-            if (!$event) {
-                throw new RuntimeException('No se pudo reservar la confirmación de retorno.');
-            }
-            $this->db->commit();
-        } catch (Throwable $error) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $error;
-        }
-
-        try {
-            $this->apply($event, $token, $payment);
-        } catch (Throwable $error) {
-            $retry = $this->db->prepare(
-                'UPDATE mp_webhook_events
-                 SET last_error = ?, available_at = DATE_ADD(NOW(), INTERVAL 5 MINUTE),
-                     locked_until = NULL, lock_token = NULL
-                 WHERE id = ? AND lock_token = ? AND processed_at IS NULL'
-            );
-            $retry->execute([substr($error->getMessage(), 0, 255), $event['id'], $token]);
-            throw $error;
-        }
-
-        return $this->orderStatus($orderCode);
-    }
-
-    private function orderStatus(string $orderCode): array
-    {
-        $query = $this->db->prepare(
-            'SELECT codigo_orden, monto_total, estado, actualizado_en FROM ordenes WHERE codigo_orden = ? LIMIT 1'
-        );
-        $query->execute([$orderCode]);
-        $order = $query->fetch(PDO::FETCH_ASSOC);
-        if (!$order) {
-            throw new RuntimeException('El pedido de retorno no existe.');
-        }
-        return $order;
+        return $processed;
     }
 
     public function apply(array $event, string $token, array $payment): void
@@ -340,7 +113,6 @@ final class MercadoPagoProcessor
                     if (!$available) {
                         $this->db->prepare("UPDATE ordenes SET estado = 'paid_out_of_stock', mp_payment_id = ? WHERE id = ?")->execute([$paymentId, $order['id']]);
                         $this->db->prepare("UPDATE payment_logs SET status = 'paid_out_of_stock' WHERE event_id = ?")->execute([$event['id']]);
-                        $this->db->prepare('INSERT IGNORE INTO payment_receipts (order_id) VALUES (?)')->execute([$order['id']]);
                         $alert = 'paid_out_of_stock';
                     } else {
                         if (!(int) $order['reservation_active']) {
@@ -354,7 +126,6 @@ final class MercadoPagoProcessor
                             }
                         }
                         $this->db->prepare("UPDATE ordenes SET estado = 'PAGADA', mp_payment_id = ?, dte_estado = 'pending_retry' WHERE id = ?")->execute([$paymentId, $order['id']]);
-                        $this->db->prepare('INSERT IGNORE INTO payment_receipts (order_id) VALUES (?)')->execute([$order['id']]);
                         $confirmedOrderId = (int) $order['id'];
                     }
                 }
@@ -377,6 +148,34 @@ final class MercadoPagoProcessor
         }
         if ($confirmedOrderId !== null) {
             $this->issueDocument($confirmedOrderId);
+            $this->sendPurchaseConfirmationEmail($confirmedOrderId);
+        }
+    }
+
+    // Corre tras el commit: un fallo de correo nunca revierte pago ni stock.
+    private function sendPurchaseConfirmationEmail(int $orderId): void
+    {
+        try {
+            $query = $this->db->prepare('SELECT codigo_orden, cliente_nombre, cliente_email, monto_total FROM ordenes WHERE id = ?');
+            $query->execute([$orderId]);
+            $order = $query->fetch(PDO::FETCH_ASSOC);
+            if (!$order) {
+                return;
+            }
+            $itemsQuery = $this->db->prepare(
+                'SELECT p.nombre, oi.cantidad, oi.precio_unitario
+                 FROM orden_items oi JOIN productos p ON p.id = oi.producto_id WHERE oi.orden_id = ? ORDER BY p.nombre'
+            );
+            $itemsQuery->execute([$orderId]);
+            (new Mailer())->sendPurchaseConfirmation(
+                (string) $order['cliente_email'],
+                (string) $order['cliente_nombre'],
+                (string) $order['codigo_orden'],
+                $itemsQuery->fetchAll(PDO::FETCH_ASSOC),
+                (int) $order['monto_total']
+            );
+        } catch (Throwable $error) {
+            error_log('Purchase confirmation email failed for order ' . $orderId . ': ' . $error->getMessage());
         }
     }
 
