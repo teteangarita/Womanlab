@@ -32,7 +32,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (error) {
       console.warn('No se pudo guardar el aviso del pago para la portada.', error);
     }
-    window.setTimeout(() => window.location.replace(`${paymentBasePath}/`), 1200);
+    const homeUrl = document.querySelector('.payment-result-brand')?.href || `${paymentBasePath}/`;
+    window.setTimeout(() => window.location.replace(homeUrl), 700);
   };
 
   const handleOrder = (order) => {
@@ -96,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         console.warn('No se pudo consultar el estado del pedido.', error);
       }
-      if (attempt < 29) await wait(2000);
+      if (attempt < 29) await wait(1000);
     }
     setState('checking', 'CONFIRMACIÓN PENDIENTE', 'Tu pago aún se está procesando', 'No realices otro pago. Vuelve a consultar en unos minutos o contacta a Woman Lab con el código de tu pedido.');
   };

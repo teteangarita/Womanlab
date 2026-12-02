@@ -491,6 +491,23 @@
     </div>
   </section>
 
+  <section class="customer-orders-section" id="customerOrdersSection" aria-labelledby="customerOrdersTitle" hidden>
+    <div class="container">
+      <div class="customer-orders-header glass-panel">
+        <div>
+          <p class="customer-orders-eyebrow">TU CUENTA</p>
+          <h2 id="customerOrdersTitle">Mis compras</h2>
+          <p>Revisa el estado, los productos y el total de cada pedido.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="btnBackToAccount">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver a mi cuenta
+        </button>
+      </div>
+      <p class="customer-orders-message" id="ordersMessage" role="status" aria-live="polite"></p>
+      <div class="customer-orders-list" id="ordersList"></div>
+    </div>
+  </section>
+
   <footer class="footer">
     <div class="container footer-grid">
       <div>
@@ -690,16 +707,6 @@
           Cerrar sesión
         </button>
       </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="ordersModal">
-    <div class="modal-container">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-        <h3 style="font-size: 1.4rem;"><i class="fa-solid fa-bag-shopping" style="color: var(--primary);"></i> Mis compras</h3>
-        <button class="btn-close-drawer" id="btnCloseOrdersModal">&times;</button>
-      </div>
-      <div id="ordersList"></div>
     </div>
   </div>
 

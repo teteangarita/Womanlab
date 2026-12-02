@@ -33,30 +33,80 @@ final class MercadoPagoProcessor
         $events = $this->db->query("SELECT id FROM mp_webhook_events WHERE processed_at IS NULL AND available_at <= NOW() AND (locked_until IS NULL OR locked_until < NOW()) ORDER BY id LIMIT " . max(1, min($limit, 500)))->fetchAll(PDO::FETCH_COLUMN);
         $processed = 0;
         foreach ($events as $eventId) {
-            $token = bin2hex(random_bytes(16));
-            $claim = $this->db->prepare("UPDATE mp_webhook_events SET lock_token = ?, locked_until = DATE_ADD(NOW(), INTERVAL 2 MINUTE), attempts = attempts + 1 WHERE id = ? AND processed_at IS NULL AND available_at <= NOW() AND (locked_until IS NULL OR locked_until < NOW())");
-            $claim->execute([$token, $eventId]);
-            if ($claim->rowCount() !== 1) {
-                continue;
-            }
-            try {
-                $query = $this->db->prepare('SELECT * FROM mp_webhook_events WHERE id = ? AND lock_token = ?');
-                $query->execute([$eventId, $token]);
-                $event = $query->fetch(PDO::FETCH_ASSOC);
-                if (!$event) {
-                    throw new RuntimeException('Evento no disponible.');
-                }
-                $payment = $this->client->payment((string) $event['payment_id']);
-                $this->apply($event, $token, $payment);
+            if ($this->processEvent((int) $eventId)) {
                 ++$processed;
-            } catch (Throwable $error) {
-                error_log('Mercado Pago event ' . $eventId . ' failed: ' . $error->getMessage());
-                $retry = $this->db->prepare("UPDATE mp_webhook_events SET last_error = ?, available_at = DATE_ADD(NOW(), INTERVAL 5 MINUTE), locked_until = NULL, lock_token = NULL WHERE id = ? AND lock_token = ? AND processed_at IS NULL");
-                $retry->execute([substr($error->getMessage(), 0, 255), $eventId, $token]);
             }
         }
         $this->processPendingReceipts();
         return $processed;
+    }
+
+    public function processReturn(string $orderCode, string $paymentId): array
+    {
+        if (preg_match('/^ORD-[0-9]{8}-[A-F0-9]{8}$/D', $orderCode) !== 1
+            || preg_match('/^[0-9]{1,18}$/D', $paymentId) !== 1) {
+            throw new RuntimeException('Datos del pago de retorno inválidos.');
+        }
+
+        $order = $this->orderStatus($orderCode);
+        if (in_array($order['estado'], ['PAGADA', 'paid_out_of_stock', 'refunded'], true)) {
+            return $order;
+        }
+
+        $payment = $this->client->payment($paymentId);
+        if ((string) ($payment['id'] ?? '') !== $paymentId
+            || (string) ($payment['external_reference'] ?? '') !== $orderCode) {
+            throw new RuntimeException('El pago no coincide con el pedido de retorno.');
+        }
+
+        $eventQuery = $this->db->prepare(
+            'SELECT id FROM mp_webhook_events WHERE payment_id = ? AND processed_at IS NULL ORDER BY id LIMIT 1'
+        );
+        $eventQuery->execute([$paymentId]);
+        $eventId = $eventQuery->fetchColumn();
+        if ($eventId !== false) {
+            $this->processEvent((int) $eventId, $payment);
+            return $this->orderStatus($orderCode);
+        }
+
+        return $this->reconcileReturn($orderCode, $paymentId, $payment);
+    }
+
+    private function processEvent(int $eventId, ?array $payment = null): bool
+    {
+        $token = bin2hex(random_bytes(16));
+        $claim = $this->db->prepare(
+            'UPDATE mp_webhook_events
+             SET lock_token = ?, locked_until = DATE_ADD(NOW(), INTERVAL 2 MINUTE), attempts = attempts + 1
+             WHERE id = ? AND processed_at IS NULL AND available_at <= NOW()
+               AND (locked_until IS NULL OR locked_until < NOW())'
+        );
+        $claim->execute([$token, $eventId]);
+        if ($claim->rowCount() !== 1) {
+            return false;
+        }
+
+        try {
+            $query = $this->db->prepare('SELECT * FROM mp_webhook_events WHERE id = ? AND lock_token = ?');
+            $query->execute([$eventId, $token]);
+            $event = $query->fetch(PDO::FETCH_ASSOC);
+            if (!$event) {
+                throw new RuntimeException('Evento no disponible.');
+            }
+            $payment ??= $this->client->payment((string) $event['payment_id']);
+            $this->apply($event, $token, $payment);
+            return true;
+        } catch (Throwable $error) {
+            error_log('Mercado Pago event ' . $eventId . ' failed: ' . $error->getMessage());
+            $retry = $this->db->prepare(
+                'UPDATE mp_webhook_events
+                 SET last_error = ?, available_at = DATE_ADD(NOW(), INTERVAL 5 MINUTE),
+                     locked_until = NULL, lock_token = NULL
+                 WHERE id = ? AND lock_token = ? AND processed_at IS NULL'
+            );
+            $retry->execute([substr($error->getMessage(), 0, 255), $eventId, $token]);
+            return false;
+        }
     }
 
     public function processPendingReceipts(int $limit = 50): int

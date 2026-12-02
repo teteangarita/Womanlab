@@ -33,8 +33,7 @@ final class MercadoPagoReturnController
 
         try {
             $client = new MercadoPagoClient((string) $_ENV['MP_ACCESS_TOKEN']);
-            $payment = $client->payment((string) $paymentId);
-            $order = (new MercadoPagoProcessor($db, $client))->reconcileReturn($orderCode, (string) $paymentId, $payment);
+            $order = (new MercadoPagoProcessor($db, $client))->processReturn($orderCode, (string) $paymentId);
             ApiResponse::json($order);
         } catch (Throwable $error) {
             error_log('Mercado Pago return verification failed: ' . $error->getMessage());

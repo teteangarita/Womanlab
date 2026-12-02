@@ -45,8 +45,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnSaveProfile = document.getElementById('btnSaveProfile');
   const btnLogout = document.getElementById('btnLogout');
   const btnViewOrders = document.getElementById('btnViewOrders');
-  const ordersModal = document.getElementById('ordersModal');
-  const btnCloseOrdersModal = document.getElementById('btnCloseOrdersModal');
+  const customerOrdersSection = document.getElementById('customerOrdersSection');
+  const btnBackToAccount = document.getElementById('btnBackToAccount');
+  const ordersMessage = document.getElementById('ordersMessage');
   const ordersList = document.getElementById('ordersList');
 
   let currentUser = null;
@@ -639,6 +640,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       accountGuestView.style.display = 'block';
       accountLoggedInView.style.display = 'none';
+      customerOrdersSection.hidden = true;
+      ordersList.replaceChildren();
       showLoginTab();
     }
   }
@@ -762,14 +765,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderOrders(orders) {
     if (!orders || orders.length === 0) {
-      ordersList.innerHTML = `
-        <div style="text-align: center; color: var(--text-muted); margin-top: 1.5rem;">
-          <i class="fa-solid fa-bag-shopping" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.4;"></i>
-          <p>Todavía no tienes compras registradas.</p>
-        </div>
-      `;
+      ordersMessage.textContent = 'Todavía no tienes compras registradas.';
       return;
     }
+    ordersMessage.textContent = `Encontramos ${orders.length} ${orders.length === 1 ? 'compra' : 'compras'}.`;
 
     const estadoLabels = {
       PENDIENTE: 'Pendiente',
@@ -779,44 +778,67 @@ document.addEventListener('DOMContentLoaded', () => {
       paid_out_of_stock: 'Pagada (sin stock)',
       refunded: 'Reembolsada'
     };
+    const estadoClasses = {
+      PENDIENTE: 'is-pending',
+      PAGADA: 'is-paid',
+      RECHAZADA: 'is-failed',
+      ANULADA: 'is-muted',
+      paid_out_of_stock: 'is-review',
+      refunded: 'is-muted'
+    };
 
     ordersList.innerHTML = orders.map(order => {
       const items = (order.items || []).map(item =>
-        `<div class="summary-row"><span>${item.cantidad} x ${escapeHtml(item.nombre)}</span><span>${formatCurrency(item.precio_unitario * item.cantidad)}</span></div>`
+        `<li class="customer-order-item">
+          <span class="customer-order-item-copy">
+            <strong>${escapeHtml(item.cantidad)} × ${escapeHtml(item.nombre)}</strong>
+            <small>${formatCurrency(item.precio_unitario)} cada uno</small>
+          </span>
+          <strong>${formatCurrency(item.precio_unitario * item.cantidad)}</strong>
+        </li>`
       ).join('');
       return `
-        <div class="glass-panel" style="padding: 1.25rem; margin-bottom: 1rem;">
-          <div class="summary-row" style="margin-bottom: 0.5rem;">
-            <strong>${escapeHtml(order.codigo_orden)}</strong>
-            <span>${escapeHtml(estadoLabels[order.estado] || order.estado)}</span>
+        <article class="customer-order-card glass-panel">
+          <div class="customer-order-heading">
+            <div>
+              <p class="customer-order-label">Pedido</p>
+              <h3>${escapeHtml(order.codigo_orden)}</h3>
+              <p class="customer-order-date">${escapeHtml(order.creado_en)}</p>
+            </div>
+            <span class="customer-order-status ${estadoClasses[order.estado] || 'is-muted'}">
+              ${escapeHtml(estadoLabels[order.estado] || order.estado)}
+            </span>
           </div>
-          <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">${escapeHtml(order.creado_en)}</div>
-          ${items}
-          <div class="summary-row total" style="margin-top: 0.5rem;">
-            <span>Total</span>
-            <span>${formatCurrency(order.monto_total)}</span>
+          <ul class="customer-order-items">${items}</ul>
+          <div class="customer-order-total">
+            <span>Total de la compra</span>
+            <strong>${formatCurrency(order.monto_total)}</strong>
           </div>
-        </div>
+        </article>
       `;
     }).join('');
   }
 
   btnViewOrders.addEventListener('click', async () => {
     accountModal.classList.remove('open');
-    ordersModal.classList.add('open');
-    ordersList.innerHTML = '<p style="text-align:center;color:var(--text-muted);">Cargando…</p>';
+    customerOrdersSection.hidden = false;
+    customerOrdersSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ordersMessage.textContent = 'Cargando tus compras…';
+    ordersList.replaceChildren();
     try {
       const response = await fetch(`${storefrontBasePath}/api/my_orders.php`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || result.error || 'No se pudieron cargar tus compras.');
       renderOrders(result.orders);
     } catch (error) {
-      ordersList.innerHTML = `<p style="text-align:center;color:var(--text-muted);">${escapeHtml(error.message)}</p>`;
+      ordersMessage.textContent = error.message;
     }
   });
 
-  btnCloseOrdersModal.addEventListener('click', () => {
-    ordersModal.classList.remove('open');
+  btnBackToAccount.addEventListener('click', async () => {
+    customerOrdersSection.hidden = true;
+    accountModal.classList.add('open');
+    await refreshSession();
   });
 
   refreshSession().catch(error => console.error('Session check failed:', error.message));
