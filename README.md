@@ -9,6 +9,8 @@ Usuario de prueba: admin@example.test
 Contraseña temporal: AuditOnly-2026-Test!
 
 
+composer install --no-interaction --prefer-dist
+composer install --no-dev --no-interaction --prefer-dist --classmap-authoritative
 
 php -S localhost:3390 -t public_html
 

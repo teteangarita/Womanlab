@@ -594,23 +594,9 @@
             <i class="fa-solid fa-lock" aria-hidden="true"></i>
           </label>
         </fieldset>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="paymentFirstName">Nombre</label>
-            <input id="paymentFirstName" name="firstName" class="form-control" autocomplete="given-name" maxlength="80" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="paymentLastName">Apellido</label>
-            <input id="paymentLastName" name="lastName" class="form-control" autocomplete="family-name" maxlength="80" required>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="paymentEmail">Correo electrónico</label>
-          <input id="paymentEmail" name="email" type="email" class="form-control" autocomplete="email" maxlength="160" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="paymentPhone">Teléfono</label>
-          <input id="paymentPhone" name="phone" type="tel" class="form-control" autocomplete="tel" maxlength="30" required>
+        <div class="pickup-notice" role="note">
+          <strong>Entrega</strong>
+          <span>Retiro en sucursal</span>
         </div>
         <p id="paymentMessage" role="status" aria-live="polite" style="color: var(--text-muted); min-height: 1.5rem;"></p>
         <button type="submit" class="btn btn-primary" id="btnStartPayment" style="width: 100%; justify-content: center;">
@@ -657,6 +643,14 @@
             <input id="registerName" name="nombre" class="form-control" autocomplete="name" maxlength="120" required>
           </div>
           <div class="form-group">
+            <label class="form-label" for="registerPhone">Teléfono</label>
+            <input id="registerPhone" name="telefono" type="tel" class="form-control" autocomplete="tel" maxlength="40" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="registerAddress">Dirección</label>
+            <input id="registerAddress" name="direccion" class="form-control" autocomplete="street-address" maxlength="255" required>
+          </div>
+          <div class="form-group">
             <label class="form-label" for="registerEmail">Correo electrónico</label>
             <input id="registerEmail" name="email" type="email" class="form-control" autocomplete="email" maxlength="190" required>
           </div>
@@ -674,6 +668,21 @@
 
       <div id="accountLoggedInView" style="display: none;">
         <p style="margin-bottom: 1.5rem; color: var(--text-muted);">Hola, <strong id="accountUserName" style="color: #fff;"></strong></p>
+        <form id="profileForm">
+          <h4 style="margin-bottom: 1rem;">Datos de contacto</h4>
+          <div class="form-group">
+            <label class="form-label" for="profilePhone">Teléfono</label>
+            <input id="profilePhone" name="telefono" type="tel" class="form-control" autocomplete="tel" maxlength="40" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="profileAddress">Dirección</label>
+            <input id="profileAddress" name="direccion" class="form-control" autocomplete="street-address" maxlength="255" required>
+          </div>
+          <p id="profileMessage" role="status" aria-live="polite" style="color: var(--text-muted); min-height: 1.5rem;"></p>
+          <button type="submit" class="btn btn-secondary" id="btnSaveProfile" style="width: 100%; justify-content: center; margin-bottom: 1.5rem;">
+            Guardar datos
+          </button>
+        </form>
         <button type="button" class="btn btn-primary" id="btnViewOrders" style="width: 100%; justify-content: center; margin-bottom: 0.75rem;">
           Mis compras <i class="fa-solid fa-bag-shopping"></i>
         </button>

@@ -36,10 +36,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabRegisterBtn = document.getElementById('tabRegisterBtn');
   const loginForm = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
+  const profileForm = document.getElementById('profileForm');
   const loginMessage = document.getElementById('loginMessage');
   const registerMessage = document.getElementById('registerMessage');
+  const profileMessage = document.getElementById('profileMessage');
   const btnLogin = document.getElementById('btnLogin');
   const btnRegister = document.getElementById('btnRegister');
+  const btnSaveProfile = document.getElementById('btnSaveProfile');
   const btnLogout = document.getElementById('btnLogout');
   const btnViewOrders = document.getElementById('btnViewOrders');
   const ordersModal = document.getElementById('ordersModal');
@@ -601,10 +604,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  async function authRequest(action, body) {
+  async function authRequest(action, body, includeCsrf = false) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (includeCsrf) headers['X-CSRF-Token'] = currentCsrfToken;
     const response = await fetch(`${storefrontBasePath}/api/auth.php?action=${action}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(body || {})
     });
     const result = await response.json();
@@ -616,6 +621,8 @@ document.addEventListener('DOMContentLoaded', () => {
       accountGuestView.style.display = 'none';
       accountLoggedInView.style.display = 'block';
       accountUserName.textContent = currentUser.nombre || currentUser.email;
+      profileForm.elements.telefono.value = currentUser.telefono || '';
+      profileForm.elements.direccion.value = currentUser.direccion || '';
     } else {
       accountGuestView.style.display = 'block';
       accountLoggedInView.style.display = 'none';
@@ -625,11 +632,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function refreshSession() {
     const { ok, result } = await authRequest('me');
-    if (ok) {
-      currentUser = result.user || null;
-      currentCsrfToken = result.csrf_token || '';
-    }
+    currentUser = ok ? result.user || null : null;
+    currentCsrfToken = ok ? result.csrf_token || '' : '';
     renderAccountView();
+    return currentUser;
   }
 
   function showLoginTab() {
@@ -690,6 +696,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const formData = new FormData(registerForm);
       const { ok, result } = await authRequest('register', {
         nombre: formData.get('nombre'),
+        telefono: formData.get('telefono'),
+        direccion: formData.get('direccion'),
         email: formData.get('email'),
         password: formData.get('password')
       });
@@ -700,6 +708,27 @@ document.addEventListener('DOMContentLoaded', () => {
       registerMessage.textContent = error.message;
     } finally {
       btnRegister.disabled = false;
+    }
+  });
+
+  profileForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    btnSaveProfile.disabled = true;
+    profileMessage.textContent = 'Guardando datos…';
+    try {
+      const formData = new FormData(profileForm);
+      const { ok, result } = await authRequest('profile', {
+        telefono: formData.get('telefono'),
+        direccion: formData.get('direccion')
+      }, true);
+      if (!ok) throw new Error(result.message || result.error || 'No se pudieron guardar tus datos.');
+      currentUser = result.user;
+      renderAccountView();
+      profileMessage.textContent = 'Datos guardados.';
+    } catch (error) {
+      profileMessage.textContent = error.message;
+    } finally {
+      btnSaveProfile.disabled = false;
     }
   });
 
@@ -777,13 +806,39 @@ document.addEventListener('DOMContentLoaded', () => {
     ordersModal.classList.remove('open');
   });
 
-  refreshSession();
+  refreshSession().catch(error => console.error('Session check failed:', error.message));
 
-  btnProceedToCheckout.addEventListener('click', () => {
+  btnProceedToCheckout.addEventListener('click', async () => {
     if (cart.length === 0) {
       showToast('Tu carrito está vacío');
       return;
     }
+
+    btnProceedToCheckout.disabled = true;
+    try {
+      await refreshSession();
+    } catch (error) {
+      showToast('No se pudo verificar tu sesión. Inténtalo nuevamente.');
+      console.error('Session verification failed:', error.message);
+      return;
+    } finally {
+      btnProceedToCheckout.disabled = false;
+    }
+
+    if (!currentUser || currentUser.rol !== 'cliente') {
+      closeCart();
+      accountModal.classList.add('open');
+      showLoginTab();
+      showToast(currentUser ? 'La compra requiere una cuenta de cliente' : 'Inicia sesión para continuar con la compra');
+      return;
+    }
+    if (!currentUser.telefono || !currentUser.direccion) {
+      closeCart();
+      accountModal.classList.add('open');
+      profileMessage.textContent = 'Completa tu teléfono y dirección para continuar.';
+      return;
+    }
+
     closeCart();
     checkoutItemsList.replaceChildren();
     cart.forEach(item => {
@@ -808,27 +863,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
   paymentForm.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!currentUser || currentUser.rol !== 'cliente') {
+      paymentMessage.textContent = currentUser
+        ? 'La compra requiere una cuenta de cliente.'
+        : 'Inicia sesión para continuar con la compra.';
+      checkoutModal.classList.remove('open');
+      accountModal.classList.add('open');
+      showLoginTab();
+      return;
+    }
     if (cart.length === 0) {
       paymentMessage.textContent = 'Tu carrito está vacío.';
       return;
     }
 
-    const formData = new FormData(paymentForm);
     await catalogReady;
     const payload = {
-      items: cart.map(item => ({ id: item.id, cantidad: item.qty })),
-      cliente: {
-        nombre: `${formData.get('firstName')} ${formData.get('lastName')}`.trim(),
-        email: formData.get('email'),
-        telefono: formData.get('phone')
-      }
+      items: cart.map(item => ({ id: item.id, cantidad: item.qty }))
     };
 
     btnStartPayment.disabled = true;
     paymentMessage.textContent = 'Conectando con Mercado Pago…';
 
     try {
-      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload)));
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify({
+        usuarioId: currentUser.id,
+        telefono: currentUser.telefono,
+        direccion: currentUser.direccion,
+        items: payload.items
+      })));
       const payloadHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
       const stored = JSON.parse(sessionStorage.getItem('womanlab_checkout_attempt') || 'null');
       const attempt = stored && stored.payloadHash === payloadHash ? stored : { payloadHash, id: crypto.randomUUID() };

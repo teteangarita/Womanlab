@@ -64,6 +64,7 @@ final class MercadoPagoClient
             ], $order['items']),
             'external_reference' => $order['codigo_orden'],
             'notification_url' => $base . '/api/webhook_mercadopago.php?source_news=webhooks',
+            'auto_return' => 'approved',
             'back_urls' => ['success' => $returnUrl, 'pending' => $returnUrl, 'failure' => $returnUrl],
             'expires' => true,
             'expiration_date_from' => $now->format('Y-m-d\TH:i:sP'),

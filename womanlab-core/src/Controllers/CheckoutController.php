@@ -52,26 +52,34 @@ final class CheckoutController
                     ApiResponse::fail('origin_not_allowed', 403);
                 }
             }
-            $payload = ApiResponse::input();
-            $customer = $payload['cliente'] ?? null;
-            if (!is_array($customer)) {
-                ApiResponse::fail('invalid_customer', 422);
+            $user = Auth::requireRole();
+            if (($user['rol'] ?? '') !== 'cliente') {
+                ApiResponse::fail('forbidden', 403);
             }
-
-            $name = trim(strip_tags((string) ($customer['nombre'] ?? '')));
-            $email = strtolower(trim((string) ($customer['email'] ?? '')));
-            $phone = preg_replace('/[^0-9+() .-]/', '', (string) ($customer['telefono'] ?? '')) ?? '';
+            $customerQuery = $db->prepare(
+                "SELECT nombre, email, telefono, direccion FROM usuarios WHERE id = ? AND rol = 'cliente' AND activo = 1 LIMIT 1"
+            );
+            $customerQuery->execute([(int) $user['id']]);
+            $customer = $customerQuery->fetch(PDO::FETCH_ASSOC);
+            if (!$customer) {
+                ApiResponse::fail('authentication_required', 401);
+            }
+            $name = trim((string) $customer['nombre']);
+            $email = strtolower(trim((string) $customer['email']));
+            $phone = preg_replace('/[^0-9+() .-]/', '', (string) $customer['telefono']) ?? '';
+            $address = trim((string) $customer['direccion']);
             if ($name === '' || mb_strlen($name) > 160 || !filter_var($email, FILTER_VALIDATE_EMAIL)
-                || strlen($email) > 190 || strlen($phone) < 8 || strlen($phone) > 40) {
-                ApiResponse::fail('invalid_customer', 422);
+                || strlen($email) > 190 || strlen($phone) < 8 || strlen($phone) > 40
+                || $address === '' || mb_strlen($address) > 255) {
+                ApiResponse::fail('customer_profile_incomplete', 422);
             }
 
+            $payload = ApiResponse::input();
             $items = $payload['items'] ?? null;
             if (!is_array($items)) {
                 ApiResponse::fail('invalid_items', 422);
             }
 
-            $user = Auth::user();
             $requestKey = $payload['checkout_attempt_id'] ?? '';
             if (!is_string($requestKey) || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $requestKey) !== 1) {
                 ApiResponse::fail('invalid_checkout_attempt', 422);
@@ -79,7 +87,7 @@ final class CheckoutController
             $attempts = new MercadoPagoCheckoutAttempt($db);
             $payloadHash = hash('sha256', json_encode([
                 'items' => $items, 'nombre' => $name, 'email' => $email, 'telefono' => $phone,
-                'usuario_id' => $user ? (int) $user['id'] : null,
+                'usuario_id' => (int) $user['id'],
             ], JSON_THROW_ON_ERROR));
             try {
                 $attempt = $attempts->claim($requestKey, $payloadHash);
@@ -100,7 +108,7 @@ final class CheckoutController
                 'nombre' => $name,
                 'email' => $email,
                 'telefono' => $phone,
-            ], $user ? (int) $user['id'] : null);
+            ], (int) $user['id']);
 
             try {
                 $key = MercadoPagoClient::uuid();

@@ -206,6 +206,46 @@ final class MercadoPagoProcessorTest extends TestCase
         self::assertSame(['EMITIDO', 'F-100'], $this->dte());
     }
 
+    public function testApprovedPaymentQueuesAndSendsReceiptOnlyOnce(): void
+    {
+        $calls = 0;
+        $processor = $this->processor(null, function (array $order, array $items) use (&$calls): void {
+            ++$calls;
+            self::assertSame($this->order['codigo_orden'], $order['codigo_orden']);
+            self::assertSame('cliente@example.test', $order['cliente_email']);
+            self::assertCount(1, $items);
+        });
+        $processor->apply($this->event(), $this->token, $this->payment());
+
+        self::assertSame(1, $processor->processPendingReceipts());
+        self::assertSame(0, $processor->processPendingReceipts());
+        self::assertSame(1, $calls);
+        $query = $this->db->prepare('SELECT status, sent_at FROM payment_receipts WHERE order_id = ?');
+        $query->execute([$this->order['id']]);
+        self::assertSame('sent', $query->fetch()['status']);
+    }
+
+    public function testFailedReceiptDeliveryIsQueuedForRetry(): void
+    {
+        $calls = 0;
+        $processor = $this->processor(null, static function () use (&$calls): void {
+            ++$calls;
+            if ($calls === 1) {
+                throw new RuntimeException('Mail provider unavailable');
+            }
+        });
+        $processor->apply($this->event(), $this->token, $this->payment());
+
+        self::assertSame(0, $processor->processPendingReceipts());
+        $this->db->prepare('UPDATE payment_receipts SET available_at = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE order_id = ?')
+            ->execute([$this->order['id']]);
+        self::assertSame(1, $processor->processPendingReceipts());
+        self::assertSame(2, $calls);
+        $query = $this->db->prepare('SELECT status, last_error FROM payment_receipts WHERE order_id = ?');
+        $query->execute([$this->order['id']]);
+        self::assertSame('sent', $query->fetch()['status']);
+    }
+
     public function testDocumentFailureDoesNotRollBackPaymentOrStock(): void
     {
         $processor = $this->processor(static function (): array {
@@ -255,9 +295,14 @@ final class MercadoPagoProcessorTest extends TestCase
         self::assertSame(0, $this->stock());
     }
 
-    private function processor(?callable $issuer = null): MercadoPagoProcessor
+    private function processor(?callable $issuer = null, ?callable $receiptMailer = null): MercadoPagoProcessor
     {
-        return new MercadoPagoProcessor($this->db, new MercadoPagoClient('test'), $issuer ?? static fn (): array => ['folio' => 'F-1']);
+        return new MercadoPagoProcessor(
+            $this->db,
+            new MercadoPagoClient('test'),
+            $issuer ?? static fn (): array => ['folio' => 'F-1'],
+            $receiptMailer
+        );
     }
 
     private function dte(): array

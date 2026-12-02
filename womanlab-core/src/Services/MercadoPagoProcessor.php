@@ -11,11 +11,21 @@ final class MercadoPagoProcessor
 {
     /** @var callable(array, array): array */
     private $documentIssuer;
+    /** @var callable(array, array): void */
+    private $receiptMailer;
 
-    public function __construct(private readonly PDO $db, private readonly MercadoPagoClient $client, ?callable $documentIssuer = null)
-    {
+    public function __construct(
+        private readonly PDO $db,
+        private readonly MercadoPagoClient $client,
+        ?callable $documentIssuer = null,
+        ?callable $receiptMailer = null
+    ) {
         $this->documentIssuer = $documentIssuer
             ?? static fn (array $order, array $items): array => (new TuuClient())->issueDocument($order, $items);
+        $this->receiptMailer = $receiptMailer
+            ?? static function (array $order, array $items): void {
+                (new Mailer())->sendPaymentReceipt($order, $items);
+            };
     }
 
     public function run(int $limit = 50): int
@@ -45,7 +55,76 @@ final class MercadoPagoProcessor
                 $retry->execute([substr($error->getMessage(), 0, 255), $eventId, $token]);
             }
         }
+        $this->processPendingReceipts();
         return $processed;
+    }
+
+    public function processPendingReceipts(int $limit = 50): int
+    {
+        $limit = max(1, min($limit, 500));
+        $query = $this->db->prepare(
+            "SELECT r.order_id FROM payment_receipts r
+             JOIN ordenes o ON o.id = r.order_id
+             WHERE o.estado IN ('PAGADA', 'paid_out_of_stock')
+               AND ((r.status = 'pending' AND r.available_at <= NOW())
+                 OR (r.status = 'sending' AND r.locked_until < NOW()))
+             ORDER BY r.available_at LIMIT ?"
+        );
+        $query->bindValue(1, $limit, PDO::PARAM_INT);
+        $query->execute();
+        $orderIds = $query->fetchAll(PDO::FETCH_COLUMN);
+        $sent = 0;
+
+        foreach ($orderIds as $orderId) {
+            $claim = $this->db->prepare(
+                "UPDATE payment_receipts SET status = 'sending', attempts = attempts + 1,
+                    locked_until = DATE_ADD(NOW(), INTERVAL 10 MINUTE)
+                 WHERE order_id = ?
+                   AND ((status = 'pending' AND available_at <= NOW())
+                     OR (status = 'sending' AND locked_until < NOW()))"
+            );
+            $claim->execute([(int) $orderId]);
+            if ($claim->rowCount() !== 1) {
+                continue;
+            }
+
+            try {
+                $orderQuery = $this->db->prepare(
+                    'SELECT codigo_orden, cliente_nombre, cliente_email, monto_total, estado, mp_payment_id
+                     FROM ordenes WHERE id = ? LIMIT 1'
+                );
+                $orderQuery->execute([(int) $orderId]);
+                $order = $orderQuery->fetch(PDO::FETCH_ASSOC);
+                $itemsQuery = $this->db->prepare(
+                    'SELECT p.nombre, oi.cantidad, oi.precio_unitario
+                     FROM orden_items oi JOIN productos p ON p.id = oi.producto_id
+                     WHERE oi.orden_id = ? ORDER BY p.id'
+                );
+                $itemsQuery->execute([(int) $orderId]);
+                $items = $itemsQuery->fetchAll(PDO::FETCH_ASSOC);
+                if (!$order || $items === []) {
+                    throw new RuntimeException('No se encontraron los datos del pedido para enviar el comprobante.');
+                }
+
+                ($this->receiptMailer)($order, $items);
+                $complete = $this->db->prepare(
+                    "UPDATE payment_receipts SET status = 'sent', sent_at = NOW(), locked_until = NULL, last_error = NULL
+                     WHERE order_id = ? AND status = 'sending'"
+                );
+                $complete->execute([(int) $orderId]);
+                ++$sent;
+            } catch (Throwable $error) {
+                $retry = $this->db->prepare(
+                    "UPDATE payment_receipts SET status = 'pending', available_at = DATE_ADD(NOW(), INTERVAL 1 MINUTE),
+                        locked_until = NULL, last_error = ?
+                     WHERE order_id = ? AND status = 'sending'"
+                );
+                $retry->execute([substr($error->getMessage(), 0, 255), (int) $orderId]);
+                error_log('Payment receipt delivery failed for order ' . $orderId . ': ' . $error->getMessage());
+            }
+        }
+
+        return $sent;
     }
 
     public function apply(array $event, string $token, array $payment): void
@@ -113,6 +192,7 @@ final class MercadoPagoProcessor
                     if (!$available) {
                         $this->db->prepare("UPDATE ordenes SET estado = 'paid_out_of_stock', mp_payment_id = ? WHERE id = ?")->execute([$paymentId, $order['id']]);
                         $this->db->prepare("UPDATE payment_logs SET status = 'paid_out_of_stock' WHERE event_id = ?")->execute([$event['id']]);
+                        $this->db->prepare('INSERT IGNORE INTO payment_receipts (order_id) VALUES (?)')->execute([$order['id']]);
                         $alert = 'paid_out_of_stock';
                     } else {
                         if (!(int) $order['reservation_active']) {
@@ -126,6 +206,7 @@ final class MercadoPagoProcessor
                             }
                         }
                         $this->db->prepare("UPDATE ordenes SET estado = 'PAGADA', mp_payment_id = ?, dte_estado = 'pending_retry' WHERE id = ?")->execute([$paymentId, $order['id']]);
+                        $this->db->prepare('INSERT IGNORE INTO payment_receipts (order_id) VALUES (?)')->execute([$order['id']]);
                         $confirmedOrderId = (int) $order['id'];
                     }
                 }
