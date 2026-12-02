@@ -5,6 +5,8 @@ $scriptPath = (string) (parse_url($_SERVER['SCRIPT_NAME'] ?? '/', PHP_URL_PATH) 
 $basePath = preg_replace('~/pago/resultado\.php$~', '', $scriptPath) ?? '';
 $basePath = rtrim($basePath, '/');
 $base = htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$cssVersion = (string) (filemtime(__DIR__ . '/../css/index.css') ?: 1);
+$scriptVersion = (string) (filemtime(__DIR__ . '/../js/payment-result.js') ?: 1);
 
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -16,7 +18,7 @@ header('X-Content-Type-Options: nosniff');
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Estado del pago | Woman Lab</title>
-  <link rel="stylesheet" href="<?= $base ?>/css/index.css">
+  <link rel="stylesheet" href="<?= $base ?>/css/index.css?v=<?= rawurlencode($cssVersion) ?>">
 </head>
 <body class="payment-result-page">
   <main class="payment-result-card">
@@ -31,6 +33,6 @@ header('X-Content-Type-Options: nosniff');
     <a class="payment-result-home-link" href="<?= $base ?>/">Volver a Woman Lab</a>
     <noscript><p class="payment-result-message">Activa JavaScript para consultar el estado actualizado de tu compra.</p></noscript>
   </main>
-  <script src="<?= $base ?>/js/payment-result.js" defer></script>
+  <script src="<?= $base ?>/js/payment-result.js?v=<?= rawurlencode($scriptVersion) ?>" defer></script>
 </body>
 </html>

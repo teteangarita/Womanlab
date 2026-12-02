@@ -44,11 +44,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnRegister = document.getElementById('btnRegister');
   const btnSaveProfile = document.getElementById('btnSaveProfile');
   const btnLogout = document.getElementById('btnLogout');
-  const btnViewOrders = document.getElementById('btnViewOrders');
-  const customerOrdersSection = document.getElementById('customerOrdersSection');
-  const btnBackToAccount = document.getElementById('btnBackToAccount');
-  const ordersMessage = document.getElementById('ordersMessage');
-  const ordersList = document.getElementById('ordersList');
 
   let currentUser = null;
   let currentCsrfToken = '';
@@ -640,8 +635,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       accountGuestView.style.display = 'block';
       accountLoggedInView.style.display = 'none';
-      customerOrdersSection.hidden = true;
-      ordersList.replaceChildren();
       showLoginTab();
     }
   }
@@ -763,85 +756,10 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast('Sesión cerrada');
   });
 
-  function renderOrders(orders) {
-    if (!orders || orders.length === 0) {
-      ordersMessage.textContent = 'Todavía no tienes compras registradas.';
-      return;
-    }
-    ordersMessage.textContent = `Encontramos ${orders.length} ${orders.length === 1 ? 'compra' : 'compras'}.`;
-
-    const estadoLabels = {
-      PENDIENTE: 'Pendiente',
-      PAGADA: 'Pagada',
-      RECHAZADA: 'Rechazada',
-      ANULADA: 'Anulada',
-      paid_out_of_stock: 'Pagada (sin stock)',
-      refunded: 'Reembolsada'
-    };
-    const estadoClasses = {
-      PENDIENTE: 'is-pending',
-      PAGADA: 'is-paid',
-      RECHAZADA: 'is-failed',
-      ANULADA: 'is-muted',
-      paid_out_of_stock: 'is-review',
-      refunded: 'is-muted'
-    };
-
-    ordersList.innerHTML = orders.map(order => {
-      const items = (order.items || []).map(item =>
-        `<li class="customer-order-item">
-          <span class="customer-order-item-copy">
-            <strong>${escapeHtml(item.cantidad)} × ${escapeHtml(item.nombre)}</strong>
-            <small>${formatCurrency(item.precio_unitario)} cada uno</small>
-          </span>
-          <strong>${formatCurrency(item.precio_unitario * item.cantidad)}</strong>
-        </li>`
-      ).join('');
-      return `
-        <article class="customer-order-card glass-panel">
-          <div class="customer-order-heading">
-            <div>
-              <p class="customer-order-label">Pedido</p>
-              <h3>${escapeHtml(order.codigo_orden)}</h3>
-              <p class="customer-order-date">${escapeHtml(order.creado_en)}</p>
-            </div>
-            <span class="customer-order-status ${estadoClasses[order.estado] || 'is-muted'}">
-              ${escapeHtml(estadoLabels[order.estado] || order.estado)}
-            </span>
-          </div>
-          <ul class="customer-order-items">${items}</ul>
-          <div class="customer-order-total">
-            <span>Total de la compra</span>
-            <strong>${formatCurrency(order.monto_total)}</strong>
-          </div>
-        </article>
-      `;
-    }).join('');
-  }
-
-  btnViewOrders.addEventListener('click', async () => {
-    accountModal.classList.remove('open');
-    customerOrdersSection.hidden = false;
-    customerOrdersSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    ordersMessage.textContent = 'Cargando tus compras…';
-    ordersList.replaceChildren();
-    try {
-      const response = await fetch(`${storefrontBasePath}/api/my_orders.php`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || result.error || 'No se pudieron cargar tus compras.');
-      renderOrders(result.orders);
-    } catch (error) {
-      ordersMessage.textContent = error.message;
-    }
-  });
-
-  btnBackToAccount.addEventListener('click', async () => {
-    customerOrdersSection.hidden = true;
-    accountModal.classList.add('open');
-    await refreshSession();
-  });
-
   refreshSession().catch(error => console.error('Session check failed:', error.message));
+  if (new URLSearchParams(window.location.search).get('abrir_cuenta') === '1') {
+    accountModal.classList.add('open');
+  }
 
   btnProceedToCheckout.addEventListener('click', async () => {
     if (cart.length === 0) {

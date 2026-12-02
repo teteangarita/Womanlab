@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
       console.warn('No se pudo guardar el aviso del pago para la portada.', error);
     }
     const homeUrl = document.querySelector('.payment-result-brand')?.href || `${paymentBasePath}/`;
-    window.setTimeout(() => window.location.replace(homeUrl), 700);
+    window.location.assign(homeUrl);
   };
 
   const handleOrder = (order) => {

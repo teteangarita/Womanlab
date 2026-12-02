@@ -1577,8 +1577,16 @@ h1, h2, h3, h4, h5, h6 {
   background: linear-gradient(180deg, rgba(22, 10, 45, 0.32), rgba(12, 6, 24, 0.72));
 }
 
-.customer-orders-section[hidden] {
-  display: none;
+.customer-orders-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.5rem;
+}
+
+.customer-orders-page-header .brand-logo {
+  margin-right: 0;
 }
 
 .customer-orders-header {
@@ -1590,6 +1598,7 @@ h1, h2, h3, h4, h5, h6 {
   margin-bottom: 1.5rem;
 }
 
+.customer-orders-header h1,
 .customer-orders-header h2 {
   margin-bottom: 0.4rem;
   font-size: clamp(1.8rem, 4vw, 2.4rem);
@@ -2093,6 +2102,13 @@ h1, h2, h3, h4, h5, h6 {
 @media (max-width: 600px) {
   .hero-title {
     font-size: 2.5rem;
+  }
+  .customer-orders-page-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .customer-orders-page-header .btn {
+    justify-content: center;
   }
   .customer-orders-header,
   .customer-order-heading {
