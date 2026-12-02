@@ -148,6 +148,34 @@ final class MercadoPagoProcessor
         }
         if ($confirmedOrderId !== null) {
             $this->issueDocument($confirmedOrderId);
+            $this->sendPurchaseConfirmationEmail($confirmedOrderId);
+        }
+    }
+
+    // Corre tras el commit: un fallo de correo nunca revierte pago ni stock.
+    private function sendPurchaseConfirmationEmail(int $orderId): void
+    {
+        try {
+            $query = $this->db->prepare('SELECT codigo_orden, cliente_nombre, cliente_email, monto_total FROM ordenes WHERE id = ?');
+            $query->execute([$orderId]);
+            $order = $query->fetch(PDO::FETCH_ASSOC);
+            if (!$order) {
+                return;
+            }
+            $itemsQuery = $this->db->prepare(
+                'SELECT p.nombre, oi.cantidad, oi.precio_unitario
+                 FROM orden_items oi JOIN productos p ON p.id = oi.producto_id WHERE oi.orden_id = ? ORDER BY p.nombre'
+            );
+            $itemsQuery->execute([$orderId]);
+            (new Mailer())->sendPurchaseConfirmation(
+                (string) $order['cliente_email'],
+                (string) $order['cliente_nombre'],
+                (string) $order['codigo_orden'],
+                $itemsQuery->fetchAll(PDO::FETCH_ASSOC),
+                (int) $order['monto_total']
+            );
+        } catch (Throwable $error) {
+            error_log('Purchase confirmation email failed for order ' . $orderId . ': ' . $error->getMessage());
         }
     }
 
