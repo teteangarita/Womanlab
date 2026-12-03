@@ -335,12 +335,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateContact(entry) {
+    // Alcance limitado a los íconos de contacto dedicados: no debe tocar los botones de
+    // WhatsApp de planes/servicios individuales (tienen su propio texto y, a veces, otro número).
     const selector = entry.slug === 'address'
       ? 'a[href*="google.com/maps"]'
       : entry.slug === 'whatsapp'
-        ? 'a[href^="https://wa.me"]'
+        ? '.top-link.whatsapp-link, .btn-whatsapp-icon, .footer-link[href^="https://wa.me"]'
         : entry.slug === 'instagram'
-          ? 'a[href^="https://www.instagram.com"]'
+          ? '.top-link.instagram-link, .footer-link[href^="https://www.instagram.com"], a[href^="https://www.instagram.com"].btn-icon-link'
           : null;
     if (!selector) {
       const container = document.getElementById('footerContact') || document.querySelector('.footer-grid > div:nth-child(2)');
