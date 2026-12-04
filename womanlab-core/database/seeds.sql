@@ -9,7 +9,9 @@ INSERT INTO productos (sku, nombre, descripcion, precio, stock, imagen_url, acti
 ('product-gatorade', 'Gatorade', 'Bebida isotónica.', 2500, 100, 'assets/images/hero_gym.png', 1),
 ('product-gatorade-zero', 'Gatorade Zero', 'Bebida isotónica sin azúcar.', 3000, 100, 'assets/images/hero_gym.png', 1),
 ('product-gatorlit-recover', 'Gatorlit Recover', 'Bebida isotónica.', 3000, 100, 'assets/images/hero_gym.png', 1),
-('product-redbull-250ml', 'Redbull 250 ml', 'Lata de 250 ml.', 2500, 100, 'assets/images/hero_gym.png', 1)
+('product-redbull-250ml', 'Redbull 250 ml', 'Lata de 250 ml.', 2500, 100, 'assets/images/hero_gym.png', 1),
+('product-botella-teal-1500', 'Botella Deportiva Teal 1.5 L', 'Botella con bombilla, asa y bola mezcladora. Marcas de hidratación por hora.', 6000, 100, 'assets/images/products/botella-teal-2.png', 1),
+('product-botella-gris-proud', 'Botella Deportiva Gris "Proud"', 'Botella de gran capacidad con asa de transporte, bombilla y medidor en ml.', 6000, 100, 'assets/images/products/botella-gris-2.png', 1)
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), descripcion = VALUES(descripcion), precio = VALUES(precio);
 
 -- Cuenta exclusivamente local/de prueba: admin@example.test / AuditOnly-2026-Test!
