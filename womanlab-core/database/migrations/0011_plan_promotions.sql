@@ -6,6 +6,7 @@ UPDATE site_content
 SET es_promocion = 1
 WHERE section = 'membership'
   AND slug IN (
-    'active-50', 'amigas', 'mama-hija-diciembre', 'inauguracion-salon-elite',
+    'active-50', 'amigas', 'personalizados-2x1',
+    'mama-hija-diciembre', 'inauguracion-salon-elite',
     'personal-2x', 'personal-3x', 'personal-4x'
   );

@@ -43,9 +43,64 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
     }
     const response = await fetch(url, { ...options, headers, cache: 'no-store' });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'No se pudo completar la operación.');
+    const data = await response.json().catch(() => ({ error: 'invalid_response' }));
+    if (!response.ok) {
+      const error = new Error(errorMessages[data.error] || data.message || 'No se pudo completar la operación.');
+      error.code = data.error || `http_${response.status}`;
+      error.status = response.status;
+      error.fields = data.fields || {};
+      throw error;
+    }
     return data;
+  }
+
+  const errorMessages = {
+    invalid_json: 'La solicitud contiene datos inválidos. Recarga la página e inténtalo nuevamente.',
+    invalid_request: 'La solicitud es demasiado grande o está incompleta.',
+    invalid_content_type: 'El servidor no pudo interpretar los datos enviados.',
+    invalid_product_id: 'El identificador del producto no es válido.',
+    product_not_found: 'El producto ya no existe. Recarga la tabla antes de continuar.',
+    product_save_failed: 'No se pudo guardar el producto. Revisa los datos y vuelve a intentarlo.',
+    product_delete_failed: 'No se pudo desactivar el producto. Inténtalo nuevamente.',
+    invalid_content_id: 'El identificador del registro no es válido.',
+    content_not_found: 'El registro ya no existe. Recarga la tabla antes de continuar.',
+    invalid_content_entry: 'Revisa los datos del registro; uno o más campos no son válidos.',
+    invalid_linked_product: 'El SKU vinculado no corresponde a un producto disponible.',
+    linked_product_not_found: 'El SKU vinculado no existe en el catálogo.',
+    content_slug_or_product_exists: 'La clave ya existe en esta sección. Usa otra clave única.',
+    stock_below_active_reservations: 'El stock no puede ser menor que las reservas activas.',
+    invalid_upload: 'Selecciona una imagen válida que pese como máximo 5 MB.',
+    unsupported_image: 'Solo se permiten imágenes JPG, PNG o WebP.',
+    upload_failed: 'No se pudo subir la imagen. Inténtalo nuevamente.',
+    upload_unavailable: 'El servidor no puede guardar imágenes en este momento.',
+    invalid_response: 'El servidor devolvió una respuesta inválida.'
+  };
+
+  function setStatus(text, type = 'info') {
+    message.textContent = text;
+    message.className = `admin-message status-${type}`;
+  }
+
+  function clearFieldErrors(form) {
+    form.querySelectorAll('.field-error').forEach(node => node.remove());
+    form.querySelectorAll('[aria-invalid="true"]').forEach(field => {
+      field.removeAttribute('aria-invalid');
+      field.closest('label')?.classList.remove('field-invalid');
+    });
+  }
+
+  function showFieldErrors(form, fields = {}) {
+    clearFieldErrors(form);
+    Object.entries(fields).forEach(([name, text]) => {
+      const field = form.elements.namedItem(name);
+      if (!field) return;
+      field.setAttribute('aria-invalid', 'true');
+      field.closest('label')?.classList.add('field-invalid');
+      const help = document.createElement('small');
+      help.className = 'field-error';
+      help.textContent = text;
+      field.closest('label')?.append(help);
+    });
   }
 
   function renderProducts(products) {
@@ -234,6 +289,8 @@ document.addEventListener('DOMContentLoaded', () => {
   productForm.addEventListener('reset', () => { productForm.elements.id.value = ''; });
   productForm.addEventListener('submit', async event => {
     event.preventDefault();
+    if (!productForm.reportValidity()) return;
+    clearFieldErrors(productForm);
     const data = new FormData(productForm);
     try {
       const image = data.get('imagen');
@@ -248,11 +305,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const method = payload.id ? 'PUT' : 'POST';
       payload.precio = Number(payload.precio);
       payload.stock = Number(payload.stock);
-      await api(`${basePath}/api/admin.php?resource=products`, { method, body: JSON.stringify(payload) });
+      const result = await api(`${basePath}/api/admin.php?resource=products`, { method, body: JSON.stringify(payload) });
       productForm.reset();
-      message.textContent = 'Catálogo actualizado.';
+      clearFieldErrors(productForm);
+      setStatus(result.message || 'Catálogo actualizado.', 'success');
       await loadProducts();
-    } catch (error) { message.textContent = error.message; }
+    } catch (error) {
+      showFieldErrors(productForm, error.fields);
+      setStatus(error.message, error.status === 409 ? 'warning' : 'error');
+    }
   });
 
   document.getElementById('orderFilters').addEventListener('submit', async event => {
@@ -264,6 +325,8 @@ document.addEventListener('DOMContentLoaded', () => {
   customerForm.addEventListener('reset', () => { customerForm.elements.id.value = ''; });
   customerForm.addEventListener('submit', async event => {
     event.preventDefault();
+    if (!customerForm.reportValidity()) return;
+    clearFieldErrors(customerForm);
     const data = new FormData(customerForm);
     const payload = Object.fromEntries(['id', 'nombre', 'email', 'password', 'activo'].map(name => [name, data.get(name)]));
     payload.activo = Number(payload.activo);
@@ -289,6 +352,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   contentForm.addEventListener('submit', async event => {
     event.preventDefault();
+    if (!contentForm.reportValidity()) return;
+    clearFieldErrors(contentForm);
     const data = new FormData(contentForm);
     try {
       const image = data.get('imagen');
@@ -313,13 +378,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if (features.length) payload.details.features = features;
       delete payload.features;
       const method = payload.id ? 'PUT' : 'POST';
-      await api(`${basePath}/api/admin.php?resource=content&section=${encodeURIComponent(currentContentSection)}`, {
+      const result = await api(`${basePath}/api/admin.php?resource=content&section=${encodeURIComponent(currentContentSection)}`, {
         method, body: JSON.stringify(payload)
       });
       contentForm.reset();
-      message.textContent = 'Contenido actualizado.';
+      clearFieldErrors(contentForm);
+      setStatus(result.message || 'Contenido actualizado correctamente.', 'success');
       await loadContent();
-    } catch (error) { message.textContent = error.message; }
+    } catch (error) {
+      showFieldErrors(contentForm, error.fields);
+      setStatus(error.message, error.status === 409 ? 'warning' : 'error');
+    }
   });
 
   document.querySelectorAll('[data-admin-tab]').forEach(button => {

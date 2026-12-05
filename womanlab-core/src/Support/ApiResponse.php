@@ -48,4 +48,9 @@ final class ApiResponse
     {
         self::json(['error' => $message], $status);
     }
+
+    public static function failValidation(string $message, array $fields, int $status = 422): never
+    {
+        self::json(['error' => $message, 'message' => $message, 'fields' => $fields], $status);
+    }
 }

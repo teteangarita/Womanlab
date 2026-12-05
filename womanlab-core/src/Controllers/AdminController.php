@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace WomanLab\Controllers;
 
 use PDO;
+use PDOException;
 use Throwable;
 use WomanLab\Controllers\CustomerController;
 use WomanLab\Controllers\SiteContentController;
@@ -44,51 +45,87 @@ final class AdminController
         if ($method === 'GET') {
             ApiResponse::json(['products' => $db->query('SELECT * FROM productos ORDER BY id DESC')->fetchAll()]);
         }
+
         $payload = ApiResponse::input();
+        $id = filter_var($payload['id'] ?? null, FILTER_VALIDATE_INT);
+
         if ($method === 'DELETE') {
-            $id = filter_var($payload['id'] ?? null, FILTER_VALIDATE_INT);
-            if (!$id) {
-                ApiResponse::fail('invalid_product_id', 422);
+            if (!$id || $id < 1) {
+                ApiResponse::failValidation('Debes indicar un producto válido.', ['id' => 'El identificador del producto no es válido.']);
             }
-            $db->prepare('UPDATE productos SET activo = 0 WHERE id = ?')->execute([$id]);
-            ApiResponse::json(['saved' => true]);
+            $exists = $db->prepare('SELECT id, nombre FROM productos WHERE id = ?');
+            $exists->execute([$id]);
+            $product = $exists->fetch();
+            if (!$product) ApiResponse::failValidation('El producto ya no existe o fue eliminado.', ['id' => 'Recarga la tabla y vuelve a intentarlo.'], 404);
+            try {
+                $query = $db->prepare('UPDATE productos SET activo = 0 WHERE id = ?');
+                $query->execute([$id]);
+                ApiResponse::json(['saved' => true, 'message' => 'Producto desactivado correctamente.']);
+            } catch (Throwable) {
+                ApiResponse::json(['error' => 'product_delete_failed', 'message' => 'No se pudo desactivar el producto. Inténtalo nuevamente.'], 500);
+            }
         }
+
         $sku = trim((string) ($payload['sku'] ?? ''));
         $name = trim(strip_tags((string) ($payload['nombre'] ?? '')));
         $description = trim(strip_tags((string) ($payload['descripcion'] ?? '')));
         $price = filter_var($payload['precio'] ?? null, FILTER_VALIDATE_INT);
         $stock = filter_var($payload['stock'] ?? null, FILTER_VALIDATE_INT);
         $image = trim((string) ($payload['imagen_url'] ?? ''));
-        if ($sku === '' || strlen($sku) > 80 || $name === '' || mb_strlen($name) > 160
-            || $price === false || $price < 1 || $stock === false || $stock < 0
-            || ($image !== '' && (str_contains($image, '..') || !preg_match('#^/?(?:assets|uploads)/[a-zA-Z0-9_./-]+$#', $image)))) {
-            ApiResponse::fail('invalid_product', 422);
-        }
+        $fields = [];
 
-        if ($method === 'POST') {
-            $query = $db->prepare('INSERT INTO productos (sku, nombre, descripcion, precio, stock, imagen_url) VALUES (?, ?, ?, ?, ?, ?)');
-            $query->execute([$sku, $name, $description, $price, $stock, $image ?: null]);
-        } elseif ($method === 'PUT') {
-            $id = filter_var($payload['id'] ?? null, FILTER_VALIDATE_INT);
-            if (!$id) {
-                ApiResponse::fail('invalid_product_id', 422);
-            }
-            $reservation = $db->prepare(
-                "SELECT COALESCE(SUM(oi.cantidad), 0)
-                 FROM orden_items oi JOIN ordenes o ON o.id = oi.orden_id
-                 WHERE oi.producto_id = (SELECT id FROM productos WHERE id = ?)
-                   AND o.estado = 'PENDIENTE' AND o.expira_en > NOW()"
-            );
-            $reservation->execute([$id]);
-            if ($stock < (int) $reservation->fetchColumn()) {
-                ApiResponse::fail('stock_below_active_reservations', 409);
-            }
-            $query = $db->prepare('UPDATE productos SET sku = ?, nombre = ?, descripcion = ?, precio = ?, stock = ?, imagen_url = ? WHERE id = ?');
-            $query->execute([$sku, $name, $description, $price, $stock, $image ?: null, $id]);
-        } else {
-            ApiResponse::fail('method_not_allowed', 405);
+        if ($sku === '' || !preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/', $sku)) {
+            $fields['sku'] = 'El SKU es obligatorio y debe usar letras, números, puntos, guiones o guiones bajos.';
         }
-        ApiResponse::json(['saved' => true], $method === 'POST' ? 201 : 200);
+        if ($name === '' || mb_strlen($name) > 160) $fields['nombre'] = 'El nombre es obligatorio y no puede superar 160 caracteres.';
+        if (mb_strlen($description) > 5000) $fields['descripcion'] = 'La descripción no puede superar 5000 caracteres.';
+        if ($price === false || $price < 1) $fields['precio'] = 'El precio debe ser un número entero mayor o igual a 1.';
+        if ($stock === false || $stock < 0) $fields['stock'] = 'El stock debe ser un número entero igual o mayor a 0.';
+        if ($image !== '' && (str_contains($image, '..') || !preg_match('#^/?(?:assets|uploads)/[a-zA-Z0-9_./-]+$#', $image))) {
+            $fields['imagen_url'] = 'La ruta de imagen no es válida.';
+        }
+        if ($fields) ApiResponse::failValidation('Revisa los datos destacados del producto.', $fields);
+
+        try {
+            $duplicate = $db->prepare('SELECT id, nombre FROM productos WHERE sku = ?' . ($method === 'PUT' ? ' AND id <> ?' : ''));
+            $duplicate->execute($method === 'PUT' ? [$sku, $id] : [$sku]);
+            if ($duplicateRow = $duplicate->fetch()) {
+                ApiResponse::failValidation('Ya existe otro producto con este SKU.', ['sku' => 'El SKU "' . $sku . '" ya está asignado a "' . $duplicateRow['nombre'] . '".'], 409);
+            }
+
+            if ($method === 'POST') {
+                $query = $db->prepare('INSERT INTO productos (sku, nombre, descripcion, precio, stock, imagen_url) VALUES (?, ?, ?, ?, ?, ?)');
+                $query->execute([$sku, $name, $description, $price, $stock, $image ?: null]);
+                ApiResponse::json(['saved' => true, 'id' => (int) $db->lastInsertId(), 'message' => 'Producto creado correctamente.'], 201);
+            }
+
+            if ($method === 'PUT') {
+                if (!$id || $id < 1) ApiResponse::failValidation('Debes indicar un producto válido.', ['id' => 'El identificador del producto no es válido.']);
+                $exists = $db->prepare('SELECT id FROM productos WHERE id = ?');
+                $exists->execute([$id]);
+                if (!$exists->fetch()) ApiResponse::failValidation('El producto ya no existe. Recarga la tabla.', ['id' => 'No fue posible encontrar el producto.'], 404);
+
+                $reservation = $db->prepare("SELECT COALESCE(SUM(oi.cantidad), 0)
+                    FROM orden_items oi JOIN ordenes o ON o.id = oi.orden_id
+                    WHERE oi.producto_id = ? AND o.estado = 'PENDIENTE' AND o.expira_en > NOW()");
+                $reservation->execute([$id]);
+                $reserved = (int) $reservation->fetchColumn();
+                if ($stock < $reserved) {
+                    ApiResponse::failValidation('El stock no puede ser menor que las reservas activas.', ['stock' => 'Actualmente hay ' . $reserved . ' unidades reservadas.'], 409);
+                }
+
+                $query = $db->prepare('UPDATE productos SET sku = ?, nombre = ?, descripcion = ?, precio = ?, stock = ?, imagen_url = ?, activo = 1 WHERE id = ?');
+                $query->execute([$sku, $name, $description, $price, $stock, $image ?: null, $id]);
+                ApiResponse::json(['saved' => true, 'message' => 'Producto actualizado correctamente.']);
+            }
+
+            ApiResponse::fail('method_not_allowed', 405);
+        } catch (PDOException $error) {
+            if ($error->getCode() === '23000') {
+                ApiResponse::failValidation('No se pudo guardar el producto porque el SKU ya existe o hay datos duplicados.', ['sku' => 'Revisa el SKU antes de guardar.'], 409);
+            }
+            ApiResponse::json(['error' => 'product_save_failed', 'message' => 'No se pudo guardar el producto. Inténtalo nuevamente.'], 500);
+        }
     }
 
     private static function orders(PDO $db): never

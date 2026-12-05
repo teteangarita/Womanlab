@@ -59,13 +59,13 @@ final class SiteContentController
         $payload = ApiResponse::input();
         $id = filter_var($payload['id'] ?? null, FILTER_VALIDATE_INT);
         if ($method === 'DELETE') {
-            if (!$id) ApiResponse::fail('invalid_content_id', 422);
+            if (!$id) ApiResponse::failValidation('Debes indicar un registro válido.', ['id' => 'El identificador del registro no es válido.']);
             $db->beginTransaction();
             try {
-                $query = $db->prepare('SELECT product_sku FROM site_content WHERE id = ? AND section = ? FOR UPDATE');
+                $query = $db->prepare('SELECT id, title, product_sku FROM site_content WHERE id = ? AND section = ? FOR UPDATE');
                 $query->execute([$id, $section]);
                 $entry = $query->fetch();
-                if (!$entry) ApiResponse::fail('content_not_found', 404);
+                if (!$entry) ApiResponse::failValidation('El registro ya no existe.', ['id' => 'Recarga la tabla y vuelve a intentarlo.'], 404);
                 $db->prepare('UPDATE site_content SET activo = 0 WHERE id = ?')->execute([$id]);
                 if ($entry['product_sku']) {
                     $db->prepare('UPDATE productos SET activo = 0 WHERE sku = ?')->execute([$entry['product_sku']]);
@@ -75,7 +75,7 @@ final class SiteContentController
                 if ($db->inTransaction()) $db->rollBack();
                 throw $error;
             }
-            ApiResponse::json(['saved' => true]);
+            ApiResponse::json(['saved' => true, 'message' => 'Registro desactivado correctamente.']);
         }
 
         $slug = strtolower(trim((string) ($payload['slug'] ?? '')));
@@ -102,16 +102,35 @@ final class SiteContentController
             $details = $detailsInput;
         }
 
-        if (!preg_match('/^[a-z0-9][a-z0-9-]{0,79}$/', $slug) || $title === '' || mb_strlen($title) > 160
-            || mb_strlen($description) > 5000 || ($price !== null && ($price === false || $price < 0))
-            || $order === false || !is_array($details) || strlen(json_encode($details) ?: '') > 8000
-            || ($image !== null && (str_contains($image, '..') || !preg_match('#^/?(?:assets|uploads)/[a-zA-Z0-9_./-]+$#', $image)))
-            || ($link !== null && (!filter_var($link, FILTER_VALIDATE_URL) || !in_array(parse_url($link, PHP_URL_SCHEME), ['http', 'https'], true)))) {
-            ApiResponse::fail('invalid_content_entry', 422);
+        $fields = [];
+        if (!preg_match('/^[a-z0-9][a-z0-9-]{0,79}$/', $slug)) {
+            $fields['slug'] = 'La clave debe comenzar con una letra o número y usar solo minúsculas, números y guiones.';
+        }
+        if ($title === '' || mb_strlen($title) > 160) {
+            $fields['title'] = 'El título es obligatorio y no puede superar 160 caracteres.';
+        }
+        if (mb_strlen($description) > 5000) {
+            $fields['description'] = 'La descripción no puede superar 5000 caracteres.';
+        }
+        if ($price !== null && ($price === false || $price < 0)) {
+            $fields['price'] = 'El precio debe ser un número entero igual o mayor a 0.';
+        }
+        if ($order === false) {
+            $fields['sort_order'] = 'El orden debe ser un número entero.';
+        }
+        if (!is_array($details) || strlen(json_encode($details) ?: '') > 8000) {
+            $fields['details'] = 'Las características contienen datos JSON no válidos o demasiado extensos.';
+        }
+        if ($image !== null && (str_contains($image, '..') || !preg_match('#^/?(?:assets|uploads)/[a-zA-Z0-9_./-]+$#', $image))) {
+            $fields['image_url'] = 'La ruta de imagen no es válida.';
+        }
+        if ($link !== null && (!filter_var($link, FILTER_VALIDATE_URL) || !in_array(parse_url($link, PHP_URL_SCHEME), ['http', 'https'], true))) {
+            $fields['link_url'] = 'El enlace debe ser una URL válida que use http o https.';
         }
         if ($productSku !== null && ($price === null || !in_array($section, ['membership', 'service'], true))) {
-            ApiResponse::fail('invalid_linked_product', 422);
+            $fields['product_sku'] = 'Este SKU solo puede vincularse a membresías o servicios y requiere un precio.';
         }
+        if ($fields) ApiResponse::failValidation('Revisa los datos destacados del contenido.', $fields);
 
         $db->beginTransaction();
         try {

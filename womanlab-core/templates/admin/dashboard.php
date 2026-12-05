@@ -34,11 +34,11 @@
       <label class="admin-search">Buscar productos<input id="productSearch" type="search" placeholder="SKU o nombre"></label>
       <form id="productForm" class="product-form">
         <input type="hidden" name="id">
-        <label>SKU<input name="sku" maxlength="80" required></label>
+        <label>SKU<input name="sku" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,79}" title="Use letras, números, puntos, guiones o guiones bajos" required></label>
         <label>Nombre<input name="nombre" maxlength="160" required></label>
-        <label>Precio CLP<input name="precio" type="number" min="0" step="1" required></label>
+        <label>Precio CLP<input name="precio" type="number" min="1" step="1" required></label>
         <label>Stock<input name="stock" type="number" min="0" step="1" required></label>
-        <label class="wide-field">Descripción<textarea name="descripcion" rows="2"></textarea></label>
+        <label class="wide-field">Descripción<textarea name="descripcion" maxlength="5000" rows="3" placeholder="Descripción visible del producto, plan o servicio"></textarea></label>
         <label>Imagen<input name="imagen" type="file" accept="image/jpeg,image/png,image/webp"></label>
         <input type="hidden" name="imagen_url">
         <div class="form-actions"><button type="submit">Guardar producto</button><button type="reset" class="button-secondary">Limpiar</button></div>
@@ -82,7 +82,7 @@
       <form id="contentForm" class="product-form">
         <input type="hidden" name="id">
         <input type="hidden" name="section" value="membership">
-        <label>Clave<input name="slug" maxlength="80" pattern="[a-z0-9][a-z0-9\x2d]{0,79}" required></label>
+        <label>Clave<input name="slug" maxlength="80" pattern="[a-z0-9][a-z0-9-]{0,79}" title="Solo minúsculas, números y guiones" required></label>
         <label>Título<input name="title" maxlength="160" required></label>
         <label>Precio CLP<input name="price" type="number" min="0" step="1"></label>
         <label>SKU vinculado<input name="product_sku" maxlength="80" placeholder="Sin vínculo si no aplica"></label>
