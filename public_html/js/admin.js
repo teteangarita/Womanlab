@@ -9,6 +9,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const customerSearch = document.getElementById('customerSearch');
   const contentForm = document.getElementById('contentForm');
   const contentTable = document.getElementById('contentTable');
+  const adminModal = document.getElementById('adminModal');
+  const adminModalIcon = document.getElementById('adminModalIcon');
+  const adminModalEyebrow = document.getElementById('adminModalEyebrow');
+  const adminModalTitle = document.getElementById('adminModalTitle');
+  const adminModalText = document.getElementById('adminModalText');
+  const adminModalDetails = document.getElementById('adminModalDetails');
+  const adminModalCancel = document.getElementById('adminModalCancel');
+  const adminModalConfirm = document.getElementById('adminModalConfirm');
   const basePath = document.querySelector('meta[name="app-base-path"]')?.content || '';
   let csrfToken = '';
   let allProducts = [];
@@ -129,14 +137,25 @@ document.addEventListener('DOMContentLoaded', () => {
       const deactivate = element('button', 'Desactivar', 'button-secondary');
       deactivate.type = 'button';
       deactivate.disabled = !Number(product.activo);
-      deactivate.addEventListener('click', async () => {
-        if (!window.confirm(`¿Desactivar ${product.nombre}?`)) return;
-        try {
-          await api(`${basePath}/api/admin.php?resource=products`, {
-            method: 'DELETE', body: JSON.stringify({ id: Number(product.id) })
-          });
-          await loadProducts();
-        } catch (error) { message.textContent = error.message; }
+      deactivate.addEventListener('click', () => {
+        showModal({
+          type: 'warning',
+          title: 'Desactivar producto',
+          text: `¿Deseas desactivar “${product.nombre}”? Dejará de mostrarse en el catálogo público.`,
+          confirmText: 'Desactivar',
+          cancelText: 'Cancelar',
+          onConfirm: async () => {
+            try {
+              const result = await api(`${basePath}/api/admin.php?resource=products`, {
+                method: 'DELETE', body: JSON.stringify({ id: Number(product.id) })
+              });
+              await loadProducts();
+              showModal({ type: 'success', title: 'Producto desactivado', text: result.message || 'La operación se completó correctamente.' });
+            } catch (error) {
+              showModal({ type: 'error', title: 'No se pudo desactivar', text: error.message, details: { código: error.code, estado: String(error.status || 500) } });
+            }
+          }
+        });
       });
       group.append(edit, deactivate);
       actions.append(group);
@@ -265,14 +284,25 @@ document.addEventListener('DOMContentLoaded', () => {
       const deactivate = element('button', 'Desactivar', 'button-secondary');
       deactivate.type = 'button';
       deactivate.disabled = !Number(entry.activo);
-      deactivate.addEventListener('click', async () => {
-        if (!window.confirm(`¿Desactivar ${entry.title}?`)) return;
-        try {
-          await api(`${basePath}/api/admin.php?resource=content&section=${encodeURIComponent(currentContentSection)}`, {
-            method: 'DELETE', body: JSON.stringify({ id: Number(entry.id) })
-          });
-          await loadContent();
-        } catch (error) { message.textContent = error.message; }
+      deactivate.addEventListener('click', () => {
+        showModal({
+          type: 'warning',
+          title: 'Desactivar contenido',
+          text: `¿Deseas desactivar “${entry.title}”? También se desactivará el producto vinculado si existe.`,
+          confirmText: 'Desactivar',
+          cancelText: 'Cancelar',
+          onConfirm: async () => {
+            try {
+              const result = await api(`${basePath}/api/admin.php?resource=content&section=${encodeURIComponent(currentContentSection)}`, {
+                method: 'DELETE', body: JSON.stringify({ id: Number(entry.id) })
+              });
+              await loadContent();
+              showModal({ type: 'success', title: 'Contenido desactivado', text: result.message || 'La operación se completó correctamente.' });
+            } catch (error) {
+              showModal({ type: 'error', title: 'No se pudo desactivar', text: error.message, details: { código: error.code, estado: String(error.status || 500) } });
+            }
+          }
+        });
       });
       group.append(edit, deactivate);
       actions.append(group);
@@ -284,6 +314,37 @@ document.addEventListener('DOMContentLoaded', () => {
   async function loadContent() {
     const data = await api(`${basePath}/api/admin.php?resource=content&section=${encodeURIComponent(currentContentSection)}`);
     renderContent(data.entries);
+  }
+
+  function showModal({ type = 'info', title = 'Mensaje', text = '', details = null, confirmText = 'Aceptar', cancelText = 'Cancelar', onConfirm = null }) {
+    adminModalIcon.textContent = type === 'success' ? '✓' : type === 'error' ? '!' : type === 'warning' ? '⚠' : 'i';
+    adminModalIcon.className = `admin-modal-icon modal-${type}`;
+    adminModalEyebrow.textContent = type === 'success' ? 'OPERACIÓN EXITOSA' : type === 'error' ? 'ERROR DEL SERVIDOR' : type === 'warning' ? 'REVISA LA INFORMACIÓN' : 'NOTIFICACIÓN';
+    adminModalTitle.textContent = title;
+    adminModalText.textContent = text;
+
+    adminModalDetails.replaceChildren();
+    if (details && typeof details === 'object' && Object.keys(details).length) {
+      adminModalDetails.hidden = false;
+      Object.entries(details).forEach(([field, detail]) => {
+        const item = document.createElement('p');
+        item.textContent = field === 'server' ? detail : `${field}: ${detail}`;
+        adminModalDetails.append(item);
+      });
+    } else {
+      adminModalDetails.hidden = true;
+    }
+
+    adminModalConfirm.textContent = confirmText;
+    adminModalCancel.textContent = cancelText;
+    adminModalCancel.hidden = typeof onConfirm !== 'function';
+
+    adminModalConfirm.onclick = () => {
+      adminModal.close();
+      if (typeof onConfirm === 'function') onConfirm();
+    };
+    adminModalCancel.onclick = () => adminModal.close();
+    if (!adminModal.open) adminModal.showModal();
   }
 
   productForm.addEventListener('reset', () => { productForm.elements.id.value = ''; });
@@ -310,9 +371,11 @@ document.addEventListener('DOMContentLoaded', () => {
       clearFieldErrors(productForm);
       setStatus(result.message || 'Catálogo actualizado.', 'success');
       await loadProducts();
+      showModal({ type: 'success', title: method === 'POST' ? 'Producto creado' : 'Producto actualizado', text: result.message || 'La operación se completó correctamente.' });
     } catch (error) {
       showFieldErrors(productForm, error.fields);
       setStatus(error.message, error.status === 409 ? 'warning' : 'error');
+      showModal({ type: error.status === 409 ? 'warning' : 'error', title: 'No se pudo guardar el producto', text: error.message, details: { ...error.fields, código: error.code, estado: String(error.status || 500) } });
     }
   });
 
@@ -385,9 +448,11 @@ document.addEventListener('DOMContentLoaded', () => {
       clearFieldErrors(contentForm);
       setStatus(result.message || 'Contenido actualizado correctamente.', 'success');
       await loadContent();
+      showModal({ type: 'success', title: method === 'POST' ? 'Contenido creado' : 'Contenido actualizado', text: result.message || 'La operación se completó correctamente.' });
     } catch (error) {
       showFieldErrors(contentForm, error.fields);
       setStatus(error.message, error.status === 409 ? 'warning' : 'error');
+      showModal({ type: error.status === 409 ? 'warning' : 'error', title: 'No se pudo guardar el contenido', text: error.message, details: { ...error.fields, código: error.code, estado: String(error.status || 500) } });
     }
   });
 

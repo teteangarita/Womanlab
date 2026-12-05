@@ -22,6 +22,22 @@
     </div>
     <p id="adminMessage" class="admin-message" role="status" aria-live="polite"></p>
 
+    <dialog id="adminModal" class="admin-modal" aria-labelledby="adminModalTitle">
+      <div class="admin-modal-card">
+        <div class="admin-modal-icon" id="adminModalIcon" aria-hidden="true">i</div>
+        <div class="admin-modal-content">
+          <p class="admin-eyebrow" id="adminModalEyebrow">NOTIFICACIÓN</p>
+          <h2 id="adminModalTitle">Mensaje</h2>
+          <p id="adminModalText"></p>
+          <div id="adminModalDetails" class="admin-modal-details" hidden></div>
+          <div class="admin-modal-actions">
+            <button type="button" class="button-secondary" id="adminModalCancel">Cancelar</button>
+            <button type="button" id="adminModalConfirm">Aceptar</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
     <nav class="admin-tabs" aria-label="Secciones de administración">
       <button type="button" class="active" data-admin-tab="products">Productos</button>
       <button type="button" data-admin-tab="orders">Pedidos</button>
@@ -32,12 +48,13 @@
     <section class="admin-section" id="productsPanel" aria-labelledby="productsHeading">
       <div class="section-heading"><div><p class="admin-eyebrow">CATÁLOGO</p><h2 id="productsHeading">Productos, membresías y servicios</h2></div></div>
       <label class="admin-search">Buscar productos<input id="productSearch" type="search" placeholder="SKU o nombre"></label>
-      <form id="productForm" class="product-form">
+      <form id="productForm" class="product-form admin-record-form">
+        <div class="form-section-heading"><span>Datos del catálogo</span><small>Todos los campos marcados con * son obligatorios</small></div>
         <input type="hidden" name="id">
-        <label>SKU<input name="sku" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,79}" title="Use letras, números, puntos, guiones o guiones bajos" required></label>
-        <label>Nombre<input name="nombre" maxlength="160" required></label>
-        <label>Precio CLP<input name="precio" type="number" min="1" step="1" required></label>
-        <label>Stock<input name="stock" type="number" min="0" step="1" required></label>
+        <label>SKU *<input name="sku" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,79}" title="Use letras, números, puntos, guiones o guiones bajos" required><small>Identificador único del catálogo.</small></label>
+        <label>Nombre *<input name="nombre" maxlength="160" required><small>Máximo 160 caracteres.</small></label>
+        <label>Precio CLP *<input name="precio" type="number" min="1" max="2147483647" step="1" required><small>Valor entero mayor a cero.</small></label>
+        <label>Stock *<input name="stock" type="number" min="0" max="4294967295" step="1" required><small>Unidades disponibles.</small></label>
         <label class="wide-field">Descripción<textarea name="descripcion" maxlength="5000" rows="3" placeholder="Descripción visible del producto, plan o servicio"></textarea></label>
         <label>Imagen<input name="imagen" type="file" accept="image/jpeg,image/png,image/webp"></label>
         <input type="hidden" name="imagen_url">
@@ -79,7 +96,8 @@
         <button type="button" data-content-section="service">Servicios</button>
         <button type="button" data-content-section="contact">Contacto</button>
       </div>
-      <form id="contentForm" class="product-form">
+      <form id="contentForm" class="product-form admin-record-form">
+        <div class="form-section-heading"><span>Datos del contenido</span><small>La clave no debe repetirse dentro de la misma sección</small></div>
         <input type="hidden" name="id">
         <input type="hidden" name="section" value="membership">
         <label>Clave<input name="slug" maxlength="80" pattern="[a-z0-9][a-z0-9-]{0,79}" title="Solo minúsculas, números y guiones" required></label>

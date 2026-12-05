@@ -67,6 +67,24 @@ input[aria-invalid="true"],
 textarea[aria-invalid="true"],
 select[aria-invalid="true"] { border-color: var(--admin-bad); box-shadow: 0 0 0 1px var(--admin-bad); }
 .field-error { color: var(--admin-bad); font-size: .78rem; line-height: 1.35; }
+.admin-record-form { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 1rem; border: 1px solid var(--admin-border); border-radius: 10px; background: rgba(26, 16, 41, 0.72); }
+.admin-record-form .form-section-heading { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 1rem; padding-bottom: .65rem; border-bottom: 1px solid var(--admin-border); color: var(--admin-text); }
+.admin-record-form .form-section-heading span { font-weight: 800; }
+.admin-record-form .form-section-heading small,
+.admin-record-form label small { color: var(--admin-muted); font-size: .72rem; }
+.admin-modal { width: min(520px, calc(100% - 2rem)); padding: 0; border: 1px solid var(--admin-border); border-radius: 14px; background: transparent; color: var(--admin-text); }
+.admin-modal::backdrop { background: rgba(7, 3, 12, .78); backdrop-filter: blur(5px); }
+.admin-modal-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 1rem; padding: 1.25rem; background: var(--admin-surface); }
+.admin-modal-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; font-size: 1.35rem; font-weight: 900; }
+.admin-modal-icon.modal-success { background: rgba(110, 231, 183, .14); color: var(--admin-good); border: 1px solid var(--admin-good); }
+.admin-modal-icon.modal-error { background: rgba(253, 164, 175, .14); color: var(--admin-bad); border: 1px solid var(--admin-bad); }
+.admin-modal-icon.modal-warning { background: rgba(252, 211, 77, .14); color: #fcd34d; border: 1px solid #fcd34d; }
+.admin-modal-icon.modal-info { background: rgba(192, 132, 252, .14); color: var(--admin-accent); border: 1px solid var(--admin-accent); }
+.admin-modal-content h2 { margin: .15rem 0 .5rem; }
+.admin-modal-content > p { color: var(--admin-muted); line-height: 1.55; }
+.admin-modal-details { margin-top: .8rem; padding: .75rem; border: 1px solid var(--admin-border); border-radius: 8px; background: rgba(255,255,255,.035); }
+.admin-modal-details p { margin: .2rem 0; color: var(--admin-text); font-size: .84rem; }
+.admin-modal-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
 
 @media (max-width: 760px) {
   .admin-main { width: min(100% - 1.25rem, 1280px); margin-top: 1rem; }
