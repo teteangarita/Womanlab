@@ -176,6 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
       row.append(
         element('td', entry.slug),
         element('td', entry.title),
+        element('td', currentContentSection === 'membership' ? (Number(entry.es_promocion) ? 'Promoción' : 'Plan regular') : 'Contenido'),
         element('td', entry.price === null ? '—' : '$' + Number(entry.price).toLocaleString('es-CL')),
         element('td', entry.product_sku || '—'),
         element('td', Number(entry.activo) ? 'Activo' : 'Inactivo')
@@ -190,6 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
           slug: entry.slug,
           title: entry.title,
           description: entry.description,
+          es_promocion: String(Number(entry.es_promocion) ? 1 : 0),
           price: entry.price ?? '',
           product_sku: entry.product_sku || '',
           image_url: entry.image_url || '',
@@ -296,11 +298,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const uploaded = await api(`${basePath}/api/admin.php?resource=upload`, { method: 'POST', body: upload });
         data.set('image_url', uploaded.imagen_url);
       }
-      const payload = Object.fromEntries(['id', 'slug', 'title', 'description', 'price', 'product_sku', 'image_url', 'link_url', 'sort_order', 'display_title', 'term', 'category', 'duration', 'classes', 'button_text', 'features']
+      const payload = Object.fromEntries(['id', 'slug', 'title', 'description', 'price', 'product_sku', 'image_url', 'link_url', 'sort_order', 'display_title', 'term', 'category', 'duration', 'classes', 'button_text', 'features', 'es_promocion']
         .map(name => [name, data.get(name)]));
       payload.section = currentContentSection;
       payload.price = payload.price === '' ? null : Number(payload.price);
       payload.sort_order = Number(payload.sort_order || 0);
+      payload.es_promocion = Number(payload.es_promocion) ? 1 : 0;
       payload.details = {};
       ['display_title', 'term', 'category', 'duration', 'classes', 'button_text'].forEach(name => {
         if (payload[name]) payload.details[name] = payload[name];

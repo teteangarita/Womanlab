@@ -1,4 +1,3 @@
-
 const storefrontBasePath = new URL('..', document.currentScript.src).pathname.replace(/\/$/, '');
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -160,13 +159,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderMemberships(entries) {
-    const grid = document.querySelector('.pricing-grid');
-    const standardCard = grid?.querySelector('.membership-card');
-    if (!grid || !standardCard) return;
-    grid.querySelectorAll('.special-plan-card').forEach(card => card.remove());
+    const grid = document.getElementById('carouselTrack');
+    const promotionsGrid = document.getElementById('promotionsGrid');
+    if (!grid) return;
 
-    const standard = entries.find(entry => entry.product_sku === 'plan-membership-monthly');
-    entries.forEach(entry => {
+    const sortedEntries = [...entries].sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+    const regularEntries = sortedEntries.filter(entry => !Number(entry.es_promocion));
+    const promotionEntries = sortedEntries.filter(entry => Number(entry.es_promocion));
+    const standard = regularEntries.find(entry => entry.product_sku === 'plan-membership-monthly') || regularEntries[0];
+
+    regularEntries.forEach(entry => {
       const cycle = entry.details?.cycle;
       const cycleConfig = cycle && membershipPrices[cycle];
       if (!cycleConfig) return;
@@ -176,40 +178,84 @@ document.addEventListener('DOMContentLoaded', () => {
       const button = document.querySelector(`.cycle-btn[data-cycle="${cycle}"]`);
       if (button && cycleLabel) button.textContent = cycleLabel;
     });
+
+    grid.replaceChildren();
+
     if (standard) {
       const details = standard.details || {};
-      const title = standardCard.querySelector('.card-plan-title');
-      const description = standardCard.querySelector('.card-plan-desc');
-      const features = standardCard.querySelector('.plan-features');
-      const note = standardCard.querySelector('.membership-note');
-      if (title) title.textContent = details.display_title || standard.title;
-      if (description) description.textContent = standard.description;
-      if (features) appendFeatures(features, details.features);
-      if (note && details.note) note.textContent = details.note;
-    }
-
-    entries.filter(entry => !entry.product_sku).forEach(entry => {
-      const details = entry.details || {};
-      const card = makeElement('div', 'glass-panel glass-panel-hover pricing-card special-plan-card');
+      const card = makeElement('article', 'glass-panel glass-panel-hover pricing-card membership-card');
+      card.id = 'slide-plan-monthly';
       const content = makeElement('div');
-      content.append(makeElement('h3', 'card-plan-title', entry.title));
-      content.append(makeElement('p', 'card-plan-desc', entry.description));
+      content.append(makeElement('h3', 'card-plan-title', details.display_title || standard.title));
+      content.append(makeElement('p', 'card-plan-desc', standard.description || 'Acceso completo a la membresía Woman Lab.'));
+
       const price = makeElement('div', 'card-price');
-      if (entry.price !== null) {
-        price.append(document.createTextNode(formatCurrency(entry.price)), makeElement('span', '', ` / ${details.term || ''}`));
-      }
+      price.id = 'priceStandard';
+      price.append(document.createTextNode(formatCurrency(standard.price || 40000)));
+      price.append(makeElement('span', '', ` / ${details.term || 'mes'}`));
       content.append(price);
+
       const features = makeElement('ul', 'plan-features');
       appendFeatures(features, details.features);
       content.append(features);
-      const link = makeElement('a', 'btn btn-cyan', details.button_text || 'Consultar');
-      link.href = entry.link_url || '#contacto';
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.style.width = '100%';
-      card.append(content, link);
+      if (details.note) content.append(makeElement('p', 'card-plan-desc membership-note', details.note));
+
+      const button = makeElement('button', 'btn btn-primary btn-add-plan');
+      button.type = 'button';
+      button.dataset.id = standard.product_sku || 'plan-membership-monthly';
+      button.dataset.name = standard.title;
+      button.dataset.price = String(standard.price || 40000);
+      button.style.width = '100%';
+      button.textContent = 'Agregar membresía al carrito';
+      button.addEventListener('click', () => {
+        cart = cart.filter(item => !item.id.startsWith('plan-membership-'));
+        addToCart(button.dataset.id, button.dataset.name, Number(button.dataset.price), 'assets/images/hero_gym.png');
+        openCart();
+      });
+      card.append(content, button);
       grid.append(card);
-    });
+    }
+
+    if (promotionsGrid) {
+      promotionsGrid.replaceChildren();
+      promotionEntries.forEach(entry => {
+        const details = entry.details || {};
+        const card = makeElement('article', 'glass-panel glass-panel-hover pricing-card promotion-card');
+        card.id = `promotion-${entry.slug}`;
+        const content = makeElement('div');
+
+        if (details.badge) content.append(makeElement('span', 'popular-badge', details.badge));
+        content.append(makeElement('h3', 'card-plan-title', entry.title));
+        content.append(makeElement('p', 'card-plan-desc', entry.description || 'Consulta los detalles de esta promoción.'));
+
+        if (entry.price !== null) {
+          const price = makeElement('div', 'card-price');
+          price.append(document.createTextNode(formatCurrency(entry.price)));
+          if (details.term) price.append(makeElement('span', '', ` / ${details.term}`));
+          content.append(price);
+        }
+
+        const features = makeElement('ul', 'plan-features');
+        appendFeatures(features, details.features);
+        content.append(features);
+        if (details.note) content.append(makeElement('p', 'card-plan-desc membership-note', details.note));
+
+        const whatsappNumber = '56975366611';
+        const message = `Hola, me interesa consultar disponibilidad por la promoción: ${entry.title}. ${entry.description || ''}`;
+        const link = makeElement('a', 'btn btn-cyan', details.button_text || 'Solicitar promoción por WhatsApp');
+        link.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.style.width = '100%';
+        link.insertAdjacentHTML('afterbegin', '<i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ');
+
+        card.append(content, link);
+        promotionsGrid.append(card);
+      });
+    }
+
+    setupMembershipCarousel();
+    updateMembershipPrice();
   }
 
   function renderStaff(entries) {
@@ -553,16 +599,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const membershipPrices = {
     monthly: { id: 'plan-membership-monthly', label: 'Mensual', term: 'mes' },
     quarterly: { id: 'plan-membership-quarterly', label: 'Trimestral', term: 'trimestre' },
-    semiannual: { id: 'plan-membership-semiannual', label: 'Semestral', term: 'semestre' },
+    semiannual: { id: 'plan-membership-semiannual', label: 'Semestre', term: 'semestre' },
     annual: { id: 'plan-membership-annual', label: 'Anual', term: 'año' }
   };
-  const membershipPrice = document.getElementById('priceStandard');
-  const membershipButton = document.querySelector('.btn-add-plan');
 
   function updateMembershipPrice() {
+    const membershipPrice = document.getElementById('priceStandard');
+    const membershipButton = document.querySelector('.membership-card .btn-add-plan');
     const selected = membershipPrices[currentBillingCycle];
     const product = catalogById.get(selected.id);
-    if (!product) return;
+
+    if (!membershipPrice || !membershipButton) return;
+    if (!product) {
+      membershipButton.disabled = true;
+      return;
+    }
+
     membershipPrice.innerHTML = `${formatCurrency(product.precio)} <span>/ ${selected.term}</span>`;
     membershipButton.dataset.id = product.id;
     membershipButton.dataset.price = String(product.precio);
@@ -577,6 +629,8 @@ document.addEventListener('DOMContentLoaded', () => {
       currentBillingCycle = button.dataset.cycle;
       const selectedPrice = membershipPrices[currentBillingCycle];
       const product = catalogById.get(selectedPrice.id);
+      const membershipPrice = document.getElementById('priceStandard');
+      const membershipButton = document.querySelector('.membership-card .btn-add-plan');
 
       document.querySelectorAll('.cycle-btn').forEach(option => {
         const isSelected = option === button;
@@ -584,13 +638,13 @@ document.addEventListener('DOMContentLoaded', () => {
         option.setAttribute('aria-pressed', String(isSelected));
       });
 
-      if (product) {
+      if (product && membershipPrice && membershipButton) {
         membershipPrice.innerHTML = `${formatCurrency(product.precio)} <span>/ ${selectedPrice.term}</span>`;
         membershipButton.dataset.id = product.id;
         membershipButton.dataset.price = String(product.precio);
         membershipButton.dataset.name = product.nombre;
         membershipButton.disabled = false;
-      } else {
+      } else if (membershipButton) {
         membershipButton.disabled = true;
       }
     });
@@ -876,4 +930,67 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  function setupMembershipCarousel() {
+    const carousel = document.getElementById('pricingCarousel');
+    const track = document.getElementById('carouselTrack');
+    const prev = document.getElementById('prevSlideBtn');
+    const next = document.getElementById('nextSlideBtn');
+    const dotsContainer = document.getElementById('carouselDots');
+    if (!carousel || !track || !prev || !next || !dotsContainer) return;
+
+    const slides = () => [...track.querySelectorAll('.pricing-card')];
+    let activeIndex = 0;
+
+    const updateDots = () => {
+      dotsContainer.replaceChildren();
+      slides().forEach((_, index) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = `carousel-dot${index === activeIndex ? ' active' : ''}`;
+        dot.dataset.slide = String(index);
+        dot.setAttribute('aria-label', `Mostrar plan ${index + 1}`);
+        dot.setAttribute('aria-current', index === activeIndex ? 'true' : 'false');
+        dot.addEventListener('click', () => goTo(index));
+        dotsContainer.append(dot);
+      });
+    };
+
+    const goTo = index => {
+      const cards = slides();
+      if (!cards.length) return;
+      activeIndex = (index + cards.length) % cards.length;
+      cards[activeIndex].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+      updateDots();
+    };
+
+    prev.onclick = () => goTo(activeIndex - 1);
+    next.onclick = () => goTo(activeIndex + 1);
+
+    track.onscroll = () => {
+      const cards = slides();
+      if (!cards.length) return;
+      const left = track.scrollLeft;
+      let nearest = 0;
+      let distance = Infinity;
+      cards.forEach((card, index) => {
+        const cardDistance = Math.abs(card.offsetLeft - track.offsetLeft - left);
+        if (cardDistance < distance) {
+          distance = cardDistance;
+          nearest = index;
+        }
+      });
+      if (nearest !== activeIndex) {
+        activeIndex = nearest;
+        updateDots();
+      }
+    };
+
+    updateDots();
+  }
+
+  setupMembershipCarousel();
+  const observer = new MutationObserver(() => {
+    updateMembershipPrice();
+  });
+  observer.observe(document.getElementById('carouselTrack'), { childList: true });
 });

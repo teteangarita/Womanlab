@@ -15,7 +15,7 @@ final class SiteContentController
     public static function publicIndex(PDO $db): never
     {
         $query = $db->query(
-            'SELECT c.section, c.slug, c.title, c.description,
+            'SELECT c.section, c.slug, c.title, c.description, c.es_promocion,
                 CASE WHEN c.product_sku IS NOT NULL THEN p.precio ELSE c.price END AS price,
                 c.product_sku, c.image_url, c.link_url, c.details_json, c.sort_order
              FROM site_content c
@@ -40,6 +40,7 @@ final class SiteContentController
         if ($method === 'GET') {
             $query = $db->prepare(
                 'SELECT c.id, c.section, c.slug, c.title, c.description,
+                        c.es_promocion,
                         CASE WHEN c.product_sku IS NOT NULL AND p.id IS NOT NULL THEN p.precio ELSE c.price END AS price,
                         c.product_sku, c.image_url, c.link_url, c.details_json, c.sort_order, c.activo
                  FROM site_content c LEFT JOIN productos p ON p.sku = c.product_sku
@@ -80,6 +81,10 @@ final class SiteContentController
         $slug = strtolower(trim((string) ($payload['slug'] ?? '')));
         $title = trim(strip_tags((string) ($payload['title'] ?? '')));
         $description = trim(strip_tags((string) ($payload['description'] ?? '')));
+        $isPromotion = in_array((int) ($payload['es_promocion'] ?? 0), [1], true) ? 1 : 0;
+        if ($isPromotion === 1 && $section !== 'membership') {
+            ApiResponse::fail('promotion_only_for_membership', 422);
+        }
         $priceInput = $payload['price'] ?? '';
         $price = $priceInput === '' || $priceInput === null ? null : filter_var($priceInput, FILTER_VALIDATE_INT);
         $productSku = trim((string) ($payload['product_sku'] ?? '')) ?: null;
@@ -120,17 +125,17 @@ final class SiteContentController
 
             if ($method === 'POST') {
                 $query = $db->prepare(
-                    'INSERT INTO site_content (section, slug, title, description, price, product_sku, image_url, link_url, details_json, sort_order, activo)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)'
+                    'INSERT INTO site_content (section, slug, title, description, price, product_sku, image_url, link_url, details_json, sort_order, activo, es_promocion)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)'
                 );
-                $query->execute([$section, $slug, $title, $description, $price, $productSku, $image, $link, json_encode($details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $order]);
+                $query->execute([$section, $slug, $title, $description, $price, $productSku, $image, $link, json_encode($details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $order, $isPromotion]);
             } elseif ($method === 'PUT') {
                 if (!$id) ApiResponse::fail('invalid_content_id', 422);
                 $query = $db->prepare(
-                    'UPDATE site_content SET slug = ?, title = ?, description = ?, price = ?, product_sku = ?, image_url = ?, link_url = ?, details_json = ?, sort_order = ?, activo = 1
+                    'UPDATE site_content SET slug = ?, title = ?, description = ?, price = ?, product_sku = ?, image_url = ?, link_url = ?, details_json = ?, sort_order = ?, activo = 1, es_promocion = ?
                      WHERE id = ? AND section = ?'
                 );
-                $query->execute([$slug, $title, $description, $price, $productSku, $image, $link, json_encode($details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $order, $id, $section]);
+                $query->execute([$slug, $title, $description, $price, $productSku, $image, $link, json_encode($details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $order, $isPromotion, $id, $section]);
                 if ($query->rowCount() === 0) {
                     $exists = $db->prepare('SELECT id FROM site_content WHERE id = ? AND section = ?');
                     $exists->execute([$id, $section]);

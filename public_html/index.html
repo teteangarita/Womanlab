@@ -145,9 +145,9 @@
   <section class="memberships-section" id="membresias">
     <div class="container">
       <div class="section-title-wrap">
-        <span class="section-tag">Promociones de noviembre</span>
-        <h2 class="section-title">Planes Woman Lab</h2>
-        <p class="section-subtitle">Entrena a tu ritmo, con opciones especiales para mujeres 50+ y amigas.</p>
+        <span class="section-tag">Promociones de diciembre</span>
+        <h2 class="section-title">Planes y promociones Woman Lab</h2>
+        <p class="section-subtitle">Entrena a tu ritmo y conoce nuestras promociones especiales de temporada.</p>
       </div>
 
       <div class="billing-options" role="group" aria-label="Duración de la membresía">
@@ -157,54 +157,115 @@
         <button type="button" class="cycle-btn" data-cycle="annual" aria-pressed="false">Anual</button>
       </div>
 
-      <div class="pricing-grid">
-        <div class="glass-panel glass-panel-hover pricing-card membership-card">
-          <div>
-            <h3 class="card-plan-title">Membresía Única</h3>
-            <p class="card-plan-desc">Acceso a la zona de musculación y cardio, app de rutinas, lockers y duchas.</p>
-            <div class="card-price" id="priceStandard">
-              $40.000 <span>/ mes</span>
+      <div class="pricing-carousel" id="pricingCarousel" aria-label="Planes de membresía">
+        <div class="carousel-track" id="carouselTrack">
+          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-monthly">
+            <div>
+              <h3 class="card-plan-title">Membresía Única</h3>
+              <p class="card-plan-desc">Acceso a la zona de musculación y cardio, app de rutinas, lockers y duchas.</p>
+              <div class="card-price" id="priceStandard">
+                $40.000 <span>/ mes</span>
+              </div>
+              <ul class="plan-features">
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> Pase libre zona musculación & cardio</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> App de seguimiento de rutinas</li>
+              </ul>
+              <p class="card-plan-desc membership-note">Nutrición y kinesiología se reservan por separado.</p>
             </div>
-            <ul class="plan-features">
-              <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> Pase libre zona musculación & cardio</li>
-              <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> App de seguimiento de rutinas</li>
-            </ul>
-            <p class="card-plan-desc membership-note">Nutrición y kinesiología se reservan por separado.</p>
+            <button class="btn btn-primary btn-add-plan" data-id="plan-membership-monthly" data-name="Membresía Woman Lab (Mensual)" data-price="40000" style="width: 100%;">
+              Agregar membresía al carrito
+            </button>
           </div>
-          <button class="btn btn-primary btn-add-plan" data-id="plan-membership-monthly" data-name="Membresía Woman Lab (Mensual)" data-price="40000" style="width: 100%;">
-            Agregar membresía al carrito
+
+          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-plan-mujer-activa">
+            <div>
+              <h3 class="card-plan-title">Mujer Activa 50+</h3>
+              <p class="card-plan-desc">Una mensualidad especial para mujeres desde los 50 años.</p>
+              <div class="card-price">$25.000 <span>/ mes</span></div>
+              <ul class="plan-features">
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-clock"></i></span> Lunes a viernes: 12:30 a 15:30</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-clock"></i></span> Sábados: 09:00 a 15:00</li>
+              </ul>
+            </div>
+            <a class="btn btn-cyan" href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" style="width: 100%;">
+              <i class="fa-brands fa-whatsapp"></i> Consultar este plan
+            </a>
+          </div>
+
+          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-plan-amigas">
+            <div>
+              <h3 class="card-plan-title">Plan Amigas</h3>
+              <p class="card-plan-desc">Entrena junto a tu amiga y obtengan un precio especial.</p>
+              <div class="card-price">$30.000 <span>/ persona al mes</span></div>
+              <ul class="plan-features">
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-clock"></i></span> Lunes a viernes: 07:00 a 22:00</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-clock"></i></span> Sábados: 09:00 a 15:00</li>
+              </ul>
+            </div>
+            <a class="btn btn-cyan" href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" style="width: 100%;">
+              <i class="fa-brands fa-whatsapp"></i> Consultar plan para dos
+            </a>
+          </div>
+
+          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-promo-mama-hija">
+            <div>
+              <span class="popular-badge">Promoción de diciembre</span>
+              <h3 class="card-plan-title">¡Mamá e hija, entrenen juntas!</h3>
+              <p class="card-plan-desc">Una promoción especial para cuidarse, moverse y compartir tiempo de calidad mientras construyen hábitos saludables.</p>
+              <div class="card-price">$59.990 <span>/ 2 membresías</span></div>
+              <ul class="plan-features">
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-heart"></i></span> Entrenen juntas y motívense mutuamente</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-calendar-days"></i></span> Promoción válida durante diciembre</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-users"></i></span> Dos cupos disponibles para reservar</li>
+              </ul>
+            </div>
+            <a class="btn btn-cyan" href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" style="width: 100%;">
+              <i class="fa-brands fa-whatsapp"></i> Consultar disponibilidad por WhatsApp
+            </a>
+          </div>
+
+          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-promo-inauguracion">
+            <div>
+              <span class="popular-badge">10 de diciembre</span>
+              <h3 class="card-plan-title">Inauguración + Salón Elite</h3>
+              <p class="card-plan-desc">Al contratar tu membresía mensual de $40.000, recibe un regalo especial de Salón Elite durante el día de inauguración.</p>
+              <div class="card-price">$40.000 <span>/ membresía mensual</span></div>
+              <ul class="plan-features">
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-hand-sparkles"></i></span> Permanente de manos o pies</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-spa"></i></span> Lavado + brushing</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-location-dot"></i></span> Válida solo físicamente el 10 de diciembre</li>
+              </ul>
+            </div>
+            <a class="btn btn-cyan" href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" style="width: 100%;">
+              <i class="fa-brands fa-whatsapp"></i> Consultar disponibilidad por WhatsApp
+            </a>
+          </div>
+        </div>
+
+        <div class="carousel-controls" id="carouselControls">
+          <button type="button" class="carousel-control prev" id="prevSlideBtn" aria-label="Slide anterior">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" class="carousel-control next" id="nextSlideBtn" aria-label="Siguiente slide">
+            <i class="fa-solid fa-chevron-right"></i>
           </button>
         </div>
 
-        <div class="glass-panel glass-panel-hover pricing-card special-plan-card">
-          <div>
-            <h3 class="card-plan-title">Mujer Activa 50+</h3>
-            <p class="card-plan-desc">Una mensualidad especial para mujeres desde los 50 años.</p>
-            <div class="card-price">$25.000 <span>/ mes</span></div>
-            <ul class="plan-features">
-              <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-clock"></i></span> Lunes a viernes: 12:30 a 15:30</li>
-              <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-clock"></i></span> Sábados: 09:00 a 15:00</li>
-            </ul>
-          </div>
-          <a class="btn btn-cyan" href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" style="width: 100%;">
-            <i class="fa-brands fa-whatsapp"></i> Consultar este plan
-          </a>
+        <div class="carousel-dots" id="carouselDots" aria-label="Indicadores de slide">
+          <button type="button" class="carousel-dot active" aria-current="true" aria-label="Slide 1" data-slide="0"></button>
+          <button type="button" class="carousel-dot" aria-label="Slide 2" data-slide="1"></button>
+          <button type="button" class="carousel-dot" aria-label="Slide 3" data-slide="2"></button>
+          <button type="button" class="carousel-dot" aria-label="Slide 4" data-slide="3"></button>
+          <button type="button" class="carousel-dot" aria-label="Slide 5" data-slide="4"></button>
         </div>
+      </div>
 
-        <div class="glass-panel glass-panel-hover pricing-card special-plan-card">
-          <div>
-            <h3 class="card-plan-title">Plan Amigas</h3>
-            <p class="card-plan-desc">Entrena junto a tu amiga y obtengan un precio especial.</p>
-            <div class="card-price">$30.000 <span>/ persona al mes</span></div>
-            <ul class="plan-features">
-              <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-clock"></i></span> Lunes a viernes: 07:00 a 22:00</li>
-              <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-clock"></i></span> Sábados: 09:00 a 15:00</li>
-            </ul>
-          </div>
-          <a class="btn btn-cyan" href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" style="width: 100%;">
-            <i class="fa-brands fa-whatsapp"></i> Consultar plan para dos
-          </a>
+      <div class="promotions-section" aria-labelledby="promotionsTitle">
+        <div class="section-title-wrap promotions-heading">
+          <span class="section-tag">Ofertas especiales</span>
+          <h3 class="section-title" id="promotionsTitle">Promociones</h3>
         </div>
+        <div class="pricing-grid promotions-grid" id="promotionsGrid"></div>
       </div>
 
       <div class="promo-terms">

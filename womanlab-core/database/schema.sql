@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS site_content (
   slug VARCHAR(80) NOT NULL,
   title VARCHAR(160) NOT NULL,
   description TEXT NOT NULL,
+  es_promocion TINYINT(1) NOT NULL DEFAULT 0,
   price INT UNSIGNED NULL,
   product_sku VARCHAR(80) NULL,
   image_url VARCHAR(500) NULL,
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS site_content (
   PRIMARY KEY (id),
   UNIQUE KEY uq_site_content_section_slug (section, slug),
   KEY ix_site_content_section_active_sort (section, activo, sort_order),
+  KEY ix_site_content_section_promo_active (section, es_promocion, activo),
   CONSTRAINT fk_site_content_product_sku FOREIGN KEY (product_sku)
     REFERENCES productos (sku) ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

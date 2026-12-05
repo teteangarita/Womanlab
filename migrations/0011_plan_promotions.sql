@@ -1,0 +1,2 @@
+-- Migración adicional para SQL Server/SQLite/DDBB secundarias que usan el catálogo genérico.
+-- La clasificación efectiva de planes se gestiona en womanlab-core/database/migrations/0011_plan_promotions.sql.

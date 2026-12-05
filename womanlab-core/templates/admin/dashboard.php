@@ -86,10 +86,11 @@
         <label>Título<input name="title" maxlength="160" required></label>
         <label>Precio CLP<input name="price" type="number" min="0" step="1"></label>
         <label>SKU vinculado<input name="product_sku" maxlength="80" placeholder="Sin vínculo si no aplica"></label>
+        <label>Tipo<select name="es_promocion"><option value="0">Plan regular</option><option value="1">Promoción</option></select></label>
         <label class="wide-field">Descripción<textarea name="description" maxlength="5000" rows="3"></textarea></label>
         <label>Imagen<input name="imagen" type="file" accept="image/jpeg,image/png,image/webp"></label>
         <input type="hidden" name="image_url">
-        <label>Enlace<input name="link_url" type="url" maxlength="500" placeholder="https://..."></label>
+        <label>Enlace (WhatsApp)<input name="link_url" type="url" maxlength="500" placeholder="https://..."></label>
         <label>Orden<input name="sort_order" type="number" step="1" value="0"></label>
         <label>Título corto<input name="display_title" maxlength="160"></label>
         <label>Plazo / período<input name="term" maxlength="80"></label>
@@ -100,7 +101,7 @@
         <label class="wide-field">Características (una por línea)<textarea name="features" rows="4"></textarea></label>
         <div class="form-actions"><button type="submit">Guardar contenido</button><button type="reset" class="button-secondary">Limpiar</button></div>
       </form>
-      <div class="table-scroll"><table><thead><tr><th>Clave</th><th>Título</th><th>Precio</th><th>SKU vinculado</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="contentTable"></tbody></table></div>
+      <div class="table-scroll"><table><thead><tr><th>Clave</th><th>Título</th><th>Tipo</th><th>Precio</th><th>SKU vinculado</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="contentTable"></tbody></table></div>
     </section>
   </main>
   <script src="<?= htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/js/admin.js" defer></script>

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS site_content (
   slug VARCHAR(80) NOT NULL,
   title VARCHAR(160) NOT NULL,
   description TEXT NOT NULL,
+  es_promocion TINYINT(1) NOT NULL DEFAULT 0,
   price INT UNSIGNED NULL,
   product_sku VARCHAR(80) NULL,
   image_url VARCHAR(500) NULL,
