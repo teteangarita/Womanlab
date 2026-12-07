@@ -664,6 +664,10 @@ h1, h2, h3, h4, h5, h6 {
   scroll-snap-align: start;
 }
 
+.pricing-carousel .pricing-card[hidden] {
+  display: none;
+}
+
 .carousel-controls {
   display: flex;
   justify-content: center;

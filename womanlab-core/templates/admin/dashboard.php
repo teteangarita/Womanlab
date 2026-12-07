@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="app-base-path" content="<?= htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
   <title>Panel de administración | Woman Lab</title>
-  <link rel="stylesheet" href="<?= htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/css/admin.css">
+  <link rel="stylesheet" href="<?= htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/css/admin.css?v=20261206-1">
 </head>
 <body class="admin-page">
   <header class="admin-header">
@@ -103,8 +103,9 @@
         <label>Clave<input name="slug" maxlength="80" pattern="[a-z0-9][a-z0-9-]{0,79}" title="Solo minúsculas, números y guiones" required></label>
         <label>Título<input name="title" maxlength="160" required></label>
         <label>Precio CLP<input name="price" type="number" min="0" step="1"></label>
-        <label>SKU vinculado<input name="product_sku" maxlength="80" placeholder="Sin vínculo si no aplica"></label>
+        <label>SKU vinculado<input name="product_sku" maxlength="80" placeholder="Sin vínculo si no aplica"><small>Para un plan regular, el SKU debe comenzar con plan-membership-.</small></label>
         <label>Tipo<select name="es_promocion"><option value="0">Plan regular</option><option value="1">Promoción</option></select></label>
+        <label data-membership-only>Sección del carrusel<select name="cycle"><option value="monthly">Mensual</option><option value="quarterly">Trimestral</option><option value="semiannual">Semestral</option><option value="annual">Anual</option></select><small>Permite agregar varios planes en cada duración.</small></label>
         <label class="wide-field">Descripción<textarea name="description" maxlength="5000" rows="3"></textarea></label>
         <label>Imagen<input name="imagen" type="file" accept="image/jpeg,image/png,image/webp"></label>
         <input type="hidden" name="image_url">
@@ -119,9 +120,9 @@
         <label class="wide-field">Características (una por línea)<textarea name="features" rows="4"></textarea></label>
         <div class="form-actions"><button type="submit">Guardar contenido</button><button type="reset" class="button-secondary">Limpiar</button></div>
       </form>
-      <div class="table-scroll"><table><thead><tr><th>Clave</th><th>Título</th><th>Tipo</th><th>Precio</th><th>SKU vinculado</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="contentTable"></tbody></table></div>
+      <div class="table-scroll"><table><thead><tr><th>Clave</th><th>Título</th><th>Tipo / duración</th><th>Precio</th><th>SKU vinculado</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="contentTable"></tbody></table></div>
     </section>
   </main>
-  <script src="<?= htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/js/admin.js" defer></script>
+  <script src="<?= htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/js/admin.js?v=20261206-1" defer></script>
 </body>
 </html>

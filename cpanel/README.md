@@ -131,6 +131,8 @@ Las sesiones usan cookie `Secure`, `HttpOnly`, `SameSite=Strict`, regeneración 
 
 En una base que ya tenía el esquema anterior, aplica `womanlab-core/database/migrations/0002_admin_content.sql` y después `womanlab-core/database/cms-seeds.sql`. El seed CMS usa `INSERT IGNORE`: añade las filas iniciales que falten sin reemplazar ediciones. No vuelvas a importar el seed general para desplegar cambios de administrador.
 
+Para una base existente con los cuatro planes canónicos de membresía, respáldala y ejecuta una sola vez `womanlab-core/database/migrations/0005_membership_carousel_cycles.sql`. La migración corrige los SKU de mensual, trimestral, semestral y anual, restaura el precio mensual del seed a $40.000 y guarda la duración usada por los filtros del carrusel. Conserva los otros precios de catálogo y no cambia pedidos históricos.
+
 ## Ejecución local
 
 Completa `womanlab-core/.env` con `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` y `APP_URL` para MariaDB local. Desde la raíz del repositorio, el modo recomendado usa el mismo docroot que cPanel:

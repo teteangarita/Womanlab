@@ -21,6 +21,25 @@ document.addEventListener('DOMContentLoaded', () => {
   let csrfToken = '';
   let allProducts = [];
   let currentContentSection = 'membership';
+  const membershipCycleLabels = {
+    monthly: 'Mensual',
+    quarterly: 'Trimestral',
+    semiannual: 'Semestral',
+    annual: 'Anual'
+  };
+  const membershipCycleBySlug = {
+    monthly: 'monthly',
+    quarterly: 'quarterly',
+    semiannual: 'semiannual',
+    annual: 'annual'
+  };
+  const membershipCycleBySku = {
+    'plan-membership-monthly': 'monthly',
+    'plan-membership-quarterly': 'quarterly',
+    'plan-membership-semiannual': 'semiannual',
+    'plan-membership-annual': 'annual'
+  };
+  const contentCycleField = contentForm.querySelector('[data-membership-only]');
 
   const element = (tag, text, className = '') => {
     const node = document.createElement(tag);
@@ -28,6 +47,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (className) node.className = className;
     return node;
   };
+
+  function getMembershipCycle(entry) {
+    const cycle = entry.details?.cycle;
+    if (Object.prototype.hasOwnProperty.call(membershipCycleLabels, cycle)) return cycle;
+    return membershipCycleBySlug[entry.slug] || membershipCycleBySku[entry.product_sku] || 'monthly';
+  }
 
   async function getCsrfToken() {
     if (csrfToken) return csrfToken;
@@ -247,10 +272,14 @@ document.addEventListener('DOMContentLoaded', () => {
     contentTable.replaceChildren();
     entries.forEach(entry => {
       const row = document.createElement('tr');
+      const membershipType = Number(entry.es_promocion) ? 'Promoción' : 'Plan regular';
+      const membershipCycle = !Number(entry.es_promocion)
+        ? ` · ${membershipCycleLabels[getMembershipCycle(entry)]}`
+        : '';
       row.append(
         element('td', entry.slug),
         element('td', entry.title),
-        element('td', currentContentSection === 'membership' ? (Number(entry.es_promocion) ? 'Promoción' : 'Plan regular') : 'Contenido'),
+        element('td', currentContentSection === 'membership' ? `${membershipType}${membershipCycle}` : 'Contenido'),
         element('td', entry.price === null ? '—' : '$' + Number(entry.price).toLocaleString('es-CL')),
         element('td', entry.product_sku || '—'),
         element('td', Number(entry.activo) ? 'Activo' : 'Inactivo')
@@ -271,6 +300,7 @@ document.addEventListener('DOMContentLoaded', () => {
           image_url: entry.image_url || '',
           link_url: entry.link_url || '',
           sort_order: entry.sort_order,
+          cycle: getMembershipCycle(entry),
           display_title: entry.details?.display_title || '',
           term: entry.details?.term || '',
           category: entry.details?.category || '',
@@ -426,7 +456,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const uploaded = await api(`${basePath}/api/admin.php?resource=upload`, { method: 'POST', body: upload });
         data.set('image_url', uploaded.imagen_url);
       }
-      const payload = Object.fromEntries(['id', 'slug', 'title', 'description', 'price', 'product_sku', 'image_url', 'link_url', 'sort_order', 'display_title', 'term', 'category', 'duration', 'classes', 'button_text', 'features', 'es_promocion']
+      const payload = Object.fromEntries(['id', 'slug', 'title', 'description', 'price', 'product_sku', 'image_url', 'link_url', 'sort_order', 'cycle', 'display_title', 'term', 'category', 'duration', 'classes', 'button_text', 'features', 'es_promocion']
         .map(name => [name, data.get(name)]));
       payload.section = currentContentSection;
       payload.price = payload.price === '' ? null : Number(payload.price);
@@ -437,6 +467,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (payload[name]) payload.details[name] = payload[name];
         delete payload[name];
       });
+      if (currentContentSection === 'membership' && !payload.es_promocion) {
+        payload.details.cycle = payload.cycle;
+      }
+      delete payload.cycle;
       const features = String(payload.features || '').split('\n').map(value => value.trim()).filter(Boolean);
       if (features.length) payload.details.features = features;
       delete payload.features;
@@ -471,6 +505,7 @@ document.addEventListener('DOMContentLoaded', () => {
     button.addEventListener('click', () => {
       currentContentSection = button.dataset.contentSection;
       contentForm.elements.section.value = currentContentSection;
+      contentCycleField.hidden = currentContentSection !== 'membership';
       document.querySelectorAll('[data-content-section]').forEach(item => item.classList.toggle('active', item === button));
       contentForm.reset();
       loadContent().catch(error => { message.textContent = error.message; });
