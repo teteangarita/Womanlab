@@ -87,7 +87,20 @@ La recuperación de contraseña envía un enlace de un solo uso, válido una hor
 
 ### Diagnóstico de correo
 
-La aplicación requiere `APP_URL` público y `MAIL_FROM` como dirección de correo válida, definidos en `womanlab-core/.env` o en el entorno del servidor. Usa un remitente autorizado por el dominio y comprueba SPF, DKIM y DMARC. PHP usa `mail()`: necesita un MTA funcional en el hosting; un valor verdadero solo indica aceptación local, no entrega final. Revisa los logs privados de PHP y del MTA, la cola y la carpeta de spam con el proveedor. En Render o entornos sin MTA, configurar solo `MAIL_FROM` no basta; se requiere un transporte de correo compatible.
+La aplicación requiere `APP_URL` público y `MAIL_FROM` como dirección de correo válida, definidos en `womanlab-core/.env` o en el entorno del servidor. Usa un remitente autorizado por el dominio y comprueba SPF, DKIM y DMARC. Por defecto usa `mail()`, que necesita un MTA funcional en el hosting. Alternativamente puede enviar mediante SMTP autenticado con TLS implícito usando la extensión cURL; no hay cambio de dependencias de Composer.
+
+Para cPanel, configura en el `.env` privado (fuera de la raíz web) o en variables de entorno:
+
+```dotenv
+MAIL_TRANSPORT=smtp
+MAIL_FROM=ventas@tudominio.cl
+MAIL_SMTP_HOST=mail.tudominio.cl
+MAIL_SMTP_PORT=465
+MAIL_SMTP_USERNAME=ventas@tudominio.cl
+MAIL_SMTP_PASSWORD='CONTRASEÑA_NUEVA_PRIVADA'
+```
+
+Sustituye los ejemplos por los datos de tu proveedor y la contraseña rotada. No guardes ni compartas el archivo, la contraseña o los logs sensibles. Si la contraseña contiene comillas simples u otros caracteres especiales, usa una sintaxis compatible con dotenv o una variable de entorno segura. El transporte SMTP requiere TLS implícito y verifica el certificado y nombre del servidor; no desactives esa verificación. El puerto 587 con STARTTLS no está implementado. El proceso PHP necesita acceso a la red y certificados CA válidos. `MAIL_TRANSPORT=mail` (o no definirlo) conserva el transporte anterior; un valor inválido o SMTP incompleto falla sin recurrir silenciosamente a `mail()`.
 
 En el registro suministrado se observan fallos de registro por configuración de correo ausente en diciembre de 2026 y errores por correos duplicados; esto no demuestra el estado actual del servidor ni una causa de entrega posterior a la aceptación del MTA. No compartas logs, respaldos ni credenciales al solicitar soporte.
 
@@ -105,7 +118,7 @@ Las trazas de registro, verificación y recuperación se escriben en el log priv
 - `account_not_found`, `account_inactive` o `account_unverified`: la recuperación no intenta enviar correo. Solo las cuentas activas y verificadas son elegibles.
 - `rate_limited`: se alcanzó el límite de intentos; espera 15 minutos. `stage=rate_limit` con SQLSTATE indica un error de base o de migración.
 - `app_url=missing/invalid` o `mail_from=missing/invalid`: corrige la configuración privada. `sendmail_path_configured` solo indica si PHP tiene una ruta configurada, no que el correo funcione.
-- `event=transport_rejected`: PHP `mail()` rechazó el envío. Revisa el MTA y los logs privados del hosting. `transport_accepted delivery=unconfirmed` solo significa aceptación local; comprueba cola, rebotes, spam y SPF/DKIM/DMARC con el proveedor.
+- `event=transport_rejected`: el transporte rechazó el envío. Con SMTP, `curl_code` y `smtp_code` ayudan a diagnosticar conexión TLS, autenticación o rechazo; no se registran los mensajes del servidor porque pueden incluir datos sensibles. Con `mail()`, revisa el MTA. `transport_accepted delivery=unconfirmed` solo significa aceptación por el transporte, no entrega al buzón; comprueba cola, rebotes, spam y SPF/DKIM/DMARC con el proveedor.
 - `stage=transaction_commit` con `event=failed` después de `transport_accepted` significa que el correo pudo enviarse pero el registro o token no quedó confirmado; el enlace podría no funcionar. Solicita uno nuevo tras corregir la base.
 
 ## Checkout y TUU

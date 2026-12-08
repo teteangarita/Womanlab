@@ -77,4 +77,4 @@ El webhook PHP valida los campos de formulario `x_*` y la firma `x_signature`. L
 - El sistema de archivos es efímero: las imágenes subidas se pierden al reiniciar o redesplegar. Para conservarlas, integra almacenamiento externo de objetos; un disco persistente requiere un plan compatible. Haz respaldos externos de la base.
 - Las sesiones PHP locales también son efímeras. Para una operación con varias instancias o sesiones persistentes, usa un almacén compartido.
 - Configura externamente las tareas periódicas `womanlab-core/bin/expire-orders.php` y `retry-dte.php` con acceso al mismo entorno y base; el Web Service no ejecuta cron automáticamente. La emisión DTE requiere configuración y validación adicional.
-- La aplicación usa `mail()`; configura un proveedor de correo apropiado antes de depender de la verificación de email. Consulta detalles de la aplicación y sus pruebas en `cpanel/README.md`.
+- El correo usa `mail()` por defecto; también admite SMTP autenticado con TLS implícito. Configura y verifica un proveedor antes de depender de la verificación de email; consulta `cpanel/README.md`.

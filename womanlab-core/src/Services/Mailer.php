@@ -135,13 +135,80 @@ final class Mailer
             . "--{$boundary}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n{$html}\r\n"
             . "--{$boundary}--";
         $headers = "From: {$from}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"{$boundary}\"";
+        $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+        $transport = $_ENV['MAIL_TRANSPORT'] ?? 'mail';
+        if ($transport === 'smtp') {
+            $this->sendSmtp($email, $from, $encodedSubject, $headers, $body, $traceId, $purpose);
+            return;
+        }
+        if ($transport !== 'mail') {
+            error_log("[mail trace={$traceId} type={$purpose}] event=configuration_invalid field=transport");
+            throw new RuntimeException('El envío de correo no está configurado.');
+        }
 
         error_log("[mail trace={$traceId} type={$purpose}] transport=php_mail event=send_attempt");
-        if (!mail($email, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers)) {
+        if (!mail($email, $encodedSubject, $body, $headers)) {
             error_log("[mail trace={$traceId} type={$purpose}] event=transport_rejected");
             throw new RuntimeException('No fue posible enviar el correo.');
         }
         error_log("[mail trace={$traceId} type={$purpose}] event=transport_accepted delivery=unconfirmed");
+    }
+
+    private function sendSmtp(string $email, string $from, string $subject, string $headers, string $body, string $traceId, string $purpose): void
+    {
+        $host = $_ENV['MAIL_SMTP_HOST'] ?? '';
+        $port = $_ENV['MAIL_SMTP_PORT'] ?? '';
+        $username = $_ENV['MAIL_SMTP_USERNAME'] ?? '';
+        $password = $_ENV['MAIL_SMTP_PASSWORD'] ?? '';
+        if (!is_string($host) || strlen($host) > 253 || !preg_match('/^(?=.{1,253}$)[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?$/D', $host)
+            || !is_string($port) || !ctype_digit($port) || (int) $port < 1 || (int) $port > 65535
+            || !is_string($username) || $username === '' || !is_string($password) || $password === ''
+            || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=configuration_invalid");
+            throw new RuntimeException('El envío de correo no está configurado.');
+        }
+
+        $curl = curl_init('smtps://' . $host . ':' . $port);
+        if ($curl === false) {
+            error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=initialization_failed");
+            throw new RuntimeException('No fue posible iniciar el envío de correo.');
+        }
+        $message = "To: {$email}\r\nSubject: {$subject}\r\n{$headers}\r\n\r\n{$body}\r\n";
+        $offset = 0;
+        try {
+            $options = [
+                CURLOPT_USERNAME => $username,
+                CURLOPT_PASSWORD => $password,
+                CURLOPT_MAIL_FROM => '<' . $from . '>',
+                CURLOPT_MAIL_RCPT => ['<' . $email . '>'],
+                CURLOPT_UPLOAD => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_TIMEOUT => 30,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_READFUNCTION => static function ($handle, $stream, int $length) use ($message, &$offset): string {
+                    $chunk = substr($message, $offset, $length);
+                    $offset += strlen($chunk);
+                    return $chunk;
+                },
+            ];
+            if (!curl_setopt_array($curl, $options)) {
+                error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=initialization_failed");
+                throw new RuntimeException('No fue posible iniciar el envío de correo.');
+            }
+            error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=send_attempt");
+            $result = curl_exec($curl);
+            $error = curl_errno($curl);
+            $responseCode = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+            if ($result === false) {
+                error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=transport_rejected curl_code={$error} smtp_code={$responseCode}");
+                throw new RuntimeException('No fue posible enviar el correo.');
+            }
+            error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=transport_accepted smtp_code={$responseCode} delivery=unconfirmed");
+        } finally {
+            curl_close($curl);
+        }
     }
 
     private function layout(string $heading, string $eyebrow, string $bodyHtml): string
@@ -233,8 +300,17 @@ final class Mailer
     private function logConfiguration(string $traceId, string $purpose): void
     {
         [$urlStatus, $fromStatus] = $this->configurationStatus();
+        $transport = $_ENV['MAIL_TRANSPORT'] ?? 'mail';
+        $safeTransport = in_array($transport, ['mail', 'smtp'], true) ? $transport : 'invalid';
         $sendmailConfigured = (string) ini_get('sendmail_path') !== '' ? 'yes' : 'no';
-        error_log("[mail trace={$traceId} type={$purpose}] event=configuration app_url={$urlStatus} mail_from={$fromStatus} transport=php_mail sendmail_path_configured={$sendmailConfigured} sapi=" . PHP_SAPI);
+        error_log("[mail trace={$traceId} type={$purpose}] event=configuration app_url={$urlStatus} mail_from={$fromStatus} transport={$safeTransport} sendmail_path_configured={$sendmailConfigured} sapi=" . PHP_SAPI);
+        if ($safeTransport === 'smtp') {
+            $fields = [];
+            foreach (['HOST', 'PORT', 'USERNAME', 'PASSWORD'] as $field) {
+                $fields[] = strtolower($field) . '=' . (empty($_ENV['MAIL_SMTP_' . $field]) ? 'missing' : 'configured');
+            }
+            error_log("[mail trace={$traceId} type={$purpose}] event=smtp_configuration " . implode(' ', $fields));
+        }
     }
 
     private function configurationStatus(): array
