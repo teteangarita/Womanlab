@@ -907,18 +907,19 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   btnLogout.addEventListener('click', async () => {
+    btnLogout.disabled = true;
     try {
-      await fetch(`${storefrontBasePath}/api/auth.php?action=logout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': currentCsrfToken }
-      });
+      const { ok } = await authRequest('logout', {}, true);
+      if (!ok) throw new Error('No se pudo cerrar la sesión. Inténtalo nuevamente.');
+      currentUser = null;
+      currentCsrfToken = '';
+      renderAccountView();
+      showToast('Sesión cerrada');
     } catch (error) {
-      console.error('Logout failed:', error.message);
+      showAuthFeedback('No se pudo cerrar la sesión', error.message || 'Error de conexión.');
+    } finally {
+      btnLogout.disabled = false;
     }
-    currentUser = null;
-    currentCsrfToken = '';
-    renderAccountView();
-    showToast('Sesión cerrada');
   });
 
   refreshSession().catch(error => console.error('Session check failed:', error.message));
