@@ -100,6 +100,14 @@ php -r 'require "vendor/autoload.php"; var_dump(class_exists("WomanLab\\Services
 
 La comprobación debe mostrar `bool(true)`. Si funciona en CLI pero no en la web, verifica que ambos usen el mismo núcleo y autoloader y consulta al hosting cómo reiniciar PHP o invalidar OPcache. Después solicita nuevamente el enlace con una cuenta activa y verificada. Si el error cambia a un fallo de correo, revisa la configuración y el MTA; esta comprobación no demuestra entrega efectiva. El formulario devuelve el mismo mensaje para cuentas inexistentes y existentes para evitar revelar si una dirección está registrada.
 
+Las trazas de registro, verificación y recuperación se escriben en el log privado de PHP, normalmente `womanlab-core/logs/php_errors.log` cuando el directorio es escribible; de lo contrario, consulta el log configurado por el hosting. Busca líneas `[auth trace=...]` y `[mail trace=...]` con el mismo identificador; la respuesta HTTP también lo incluye en `X-Request-Id`. No se registran direcciones, contraseñas ni tokens. Protege y rota los logs, pues revelan el estado de solicitudes de cuentas.
+
+- `account_not_found`, `account_inactive` o `account_unverified`: la recuperación no intenta enviar correo. Solo las cuentas activas y verificadas son elegibles.
+- `rate_limited`: se alcanzó el límite de intentos; espera 15 minutos. `stage=rate_limit` con SQLSTATE indica un error de base o de migración.
+- `app_url=missing/invalid` o `mail_from=missing/invalid`: corrige la configuración privada. `sendmail_path_configured` solo indica si PHP tiene una ruta configurada, no que el correo funcione.
+- `event=transport_rejected`: PHP `mail()` rechazó el envío. Revisa el MTA y los logs privados del hosting. `transport_accepted delivery=unconfirmed` solo significa aceptación local; comprueba cola, rebotes, spam y SPF/DKIM/DMARC con el proveedor.
+- `stage=transaction_commit` con `event=failed` después de `transport_accepted` significa que el correo pudo enviarse pero el registro o token no quedó confirmado; el enlace podría no funcionar. Solicita uno nuevo tras corregir la base.
+
 ## Checkout y TUU
 
 `POST /api/checkout.php` espera exclusivamente:
