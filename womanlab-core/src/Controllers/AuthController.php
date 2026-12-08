@@ -6,6 +6,7 @@ namespace WomanLab\Controllers;
 use PDO;
 use Throwable;
 use WomanLab\Services\Mailer;
+use WomanLab\Services\PasswordResetService;
 use WomanLab\Services\TokenService;
 use WomanLab\Support\ApiResponse;
 use WomanLab\Support\Auth;
@@ -20,11 +21,24 @@ final class AuthController
         }
 
         $payload = ApiResponse::input();
+        $limits = ['register' => 10, 'login' => 15, 'login_admin' => 15, 'forgot_password' => 5, 'reset_password' => 15];
+        if (isset($limits[$action])) {
+            self::limitAttempts($db, $action === 'login_admin' ? 'login' : $action, $limits[$action]);
+        }
         if ($action === 'register') {
             self::register($db, $payload);
         }
         if ($action === 'login') {
             self::login($db, $payload);
+        }
+        if ($action === 'login_admin') {
+            self::login($db, $payload, true);
+        }
+        if ($action === 'forgot_password') {
+            self::forgotPassword($db, $payload);
+        }
+        if ($action === 'reset_password') {
+            self::resetPassword($db, $payload);
         }
         if ($action === 'logout') {
             self::logout();
@@ -65,8 +79,11 @@ final class AuthController
             if ($db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log('Registration failed: ' . $error->getMessage());
-            ApiResponse::fail('registration_failed', 409);
+            $duplicate = $error instanceof \PDOException && (string) $error->getCode() === '23000';
+            $detail = $error instanceof \RuntimeException && !($error instanceof \PDOException)
+                ? $error->getMessage() : get_class($error);
+            error_log('Registration failed: ' . $detail);
+            ApiResponse::fail($duplicate ? 'registration_failed' : 'registration_unavailable', $duplicate ? 409 : 503);
         }
         ApiResponse::json(['message' => 'Revisa tu correo para verificar la cuenta.'], 201);
     }
@@ -90,22 +107,64 @@ final class AuthController
         ApiResponse::json(['message' => 'Correo verificado. Ya puedes iniciar sesión.']);
     }
 
-    private static function login(PDO $db, array $payload): never
+    private static function login(PDO $db, array $payload, bool $adminOnly = false): never
     {
         $email = strtolower(trim((string) ($payload['email'] ?? '')));
         $password = (string) ($payload['password'] ?? '');
         $query = $db->prepare('SELECT id, nombre, email, telefono, direccion, password_hash, rol, email_verificado_en, activo FROM usuarios WHERE email = ? LIMIT 1');
         $query->execute([$email]);
         $user = $query->fetch();
-        if (!$user || !(int) $user['activo'] || !password_verify($password, $user['password_hash']) || !$user['email_verificado_en']) {
+        $validPassword = password_verify($password, $user['password_hash'] ?? '$2y$10$.sMQ0JJl7lgqVRZZc/w82OZrE/ZsBWyuKJczuCfRWohb1lETn6UO2');
+        if (!$user || !(int) $user['activo'] || !$validPassword || !$user['email_verificado_en']
+            || ($adminOnly && $user['rol'] !== 'admin')) {
             ApiResponse::fail('invalid_credentials_or_unverified_email', 401);
         }
 
         session_regenerate_id(true);
+        $_SESSION['auth_hash'] = hash('sha256', $user['password_hash']);
         unset($user['password_hash'], $user['email_verificado_en']);
         $_SESSION['user'] = $user;
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         ApiResponse::json(['user' => $user, 'csrf_token' => $_SESSION['csrf_token']]);
+    }
+
+    private static function forgotPassword(PDO $db, array $payload): never
+    {
+        $email = strtolower(trim((string) ($payload['email'] ?? '')));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+            ApiResponse::fail('invalid_email', 422);
+        }
+        $query = $db->prepare('SELECT id, nombre, email FROM usuarios WHERE email = ? AND activo = 1 AND email_verificado_en IS NOT NULL LIMIT 1');
+        $query->execute([$email]);
+        $user = $query->fetch();
+        if ($user) {
+            $token = TokenService::createVerificationToken();
+            try {
+                $db->beginTransaction();
+                (new PasswordResetService($db))->issue((int) $user['id'], $token['hash']);
+                (new Mailer())->sendPasswordReset($user['email'], $user['nombre'], $token['token']);
+                $db->commit();
+            } catch (Throwable $error) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                error_log('Password reset email failed: ' . $error->getMessage());
+            }
+        }
+        ApiResponse::json(['message' => 'Si la cuenta existe y está verificada, recibirás un enlace de recuperación.']);
+    }
+
+    private static function resetPassword(PDO $db, array $payload): never
+    {
+        $token = (string) ($payload['token'] ?? '');
+        $password = (string) ($payload['password'] ?? '');
+        if (!preg_match('/^[a-f0-9]{64}$/', $token) || strlen($password) < 12 || strlen($password) > 200) {
+            ApiResponse::fail('invalid_reset_request', 422);
+        }
+        if (!(new PasswordResetService($db))->consume($token, $password)) {
+            ApiResponse::fail('invalid_or_expired_token', 400);
+        }
+        ApiResponse::json(['message' => 'Tu contraseña fue actualizada. Ya puedes iniciar sesión.']);
     }
 
     private static function updateProfile(PDO $db, array $payload): never
@@ -138,13 +197,14 @@ final class AuthController
         if (!is_array($sessionUser) || !isset($sessionUser['id'])) {
             return null;
         }
-        $query = $db->prepare('SELECT id, nombre, email, telefono, direccion, rol FROM usuarios WHERE id = ? AND activo = 1 LIMIT 1');
+        $query = $db->prepare('SELECT id, nombre, email, telefono, direccion, rol, password_hash FROM usuarios WHERE id = ? AND activo = 1 LIMIT 1');
         $query->execute([(int) $sessionUser['id']]);
         $user = $query->fetch();
-        if (!$user) {
-            unset($_SESSION['user'], $_SESSION['csrf_token']);
+        if (!$user || !isset($_SESSION['auth_hash']) || !hash_equals($_SESSION['auth_hash'], hash('sha256', $user['password_hash']))) {
+            unset($_SESSION['user'], $_SESSION['csrf_token'], $_SESSION['auth_hash']);
             return null;
         }
+        unset($user['password_hash']);
         $_SESSION['user'] = $user;
         return $user;
     }
@@ -168,5 +228,21 @@ final class AuthController
     {
         $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
         return $_SESSION['csrf_token'];
+    }
+
+    private static function limitAttempts(PDO $db, string $action, int $limit): void
+    {
+        $key = hash('sha256', $action . ':' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+        if (random_int(1, 1000) === 1) {
+            $db->exec('DELETE FROM auth_rate_limits WHERE expira_en <= NOW()');
+        }
+        $db->prepare('INSERT INTO auth_rate_limits (clave, intentos, expira_en) VALUES (?, 1, DATE_ADD(NOW(), INTERVAL 15 MINUTE))
+            ON DUPLICATE KEY UPDATE intentos = IF(expira_en <= NOW(), 1, intentos + 1), expira_en = IF(expira_en <= NOW(), DATE_ADD(NOW(), INTERVAL 15 MINUTE), expira_en)')
+            ->execute([$key]);
+        $query = $db->prepare('SELECT intentos FROM auth_rate_limits WHERE clave = ?');
+        $query->execute([$key]);
+        if ((int) $query->fetchColumn() > $limit) {
+            ApiResponse::fail('too_many_attempts', 429);
+        }
     }
 }

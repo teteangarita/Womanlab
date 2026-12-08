@@ -14,16 +14,6 @@ INSERT INTO productos (sku, nombre, descripcion, precio, stock, imagen_url, acti
 ('product-botella-gris-proud', 'Botella Deportiva Gris "Proud"', 'Botella de gran capacidad con asa de transporte, bombilla y medidor en ml.', 6000, 100, 'assets/images/products/botella-gris-2.png', 1)
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), descripcion = VALUES(descripcion), precio = VALUES(precio);
 
--- Cuenta exclusivamente local/de prueba: admin@example.test / AuditOnly-2026-Test!
--- Reemplazar por un hash nuevo antes de desplegar y borrar esta cuenta de prueba.
-INSERT INTO usuarios (nombre, email, password_hash, rol, email_verificado_en) VALUES
-('Admin de pruebas', 'admin@example.test', '$2y$12$.lDn1j7FHeW7DH2ith2E6eYqK/p4tPwaVRdLcrYmSXhC1pYqEYhea', 'admin', CURRENT_TIMESTAMP)
-ON DUPLICATE KEY UPDATE
-	nombre = VALUES(nombre),
-	password_hash = VALUES(password_hash),
-	rol = VALUES(rol),
-	email_verificado_en = COALESCE(email_verificado_en, VALUES(email_verificado_en));
-
 INSERT IGNORE INTO site_content
 	(section, slug, title, description, price, product_sku, image_url, link_url, details_json, sort_order, activo)
 VALUES

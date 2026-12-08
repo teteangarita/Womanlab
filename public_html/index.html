@@ -10,7 +10,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Woman Lab | Entrenamiento Femenino, Membresías & Servicios</title>
   <meta name="description" content="Centro de entrenamiento femenino y salud integral Woman Lab en Av. Michimalonco 1231, San Pedro de la Paz. Conoce nuestros planes, consulta nutricionista y kinesióloga, y encuentra bebidas para entrenar.">
-  <link rel="stylesheet" href="css/index.css?v=20261206-1">
+  <link rel="stylesheet" href="css/index.css?v=20261208-1">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -772,6 +772,16 @@
           <button type="submit" class="btn btn-primary" id="btnLogin" style="width: 100%; justify-content: center;">
             Ingresar <i class="fa-solid fa-arrow-right"></i>
           </button>
+          <button type="button" class="btn btn-secondary" id="btnForgotPassword" style="width: 100%; justify-content: center; margin-top: 0.75rem;">¿Olvidaste tu contraseña?</button>
+        </form>
+
+        <form id="forgotPasswordForm" style="display: none;">
+          <div class="form-group">
+            <label class="form-label" for="forgotEmail">Correo electrónico</label>
+            <input id="forgotEmail" name="email" type="email" class="form-control" autocomplete="email" maxlength="190" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Enviar enlace</button>
+          <button type="button" class="btn btn-secondary" id="btnBackToLogin" style="width: 100%; justify-content: center; margin-top: 0.75rem;">Volver a iniciar sesión</button>
         </form>
 
         <form id="registerForm" style="display: none;">
@@ -830,12 +840,30 @@
     </div>
   </div>
 
+  <dialog id="authFeedback" class="modal-container" aria-labelledby="authFeedbackTitle" aria-describedby="authFeedbackMessage">
+    <h3 id="authFeedbackTitle"></h3>
+    <p id="authFeedbackMessage" style="margin: 1rem 0;"></p>
+    <button type="button" id="authFeedbackAccept" class="btn btn-primary">Aceptar</button>
+  </dialog>
+
+  <dialog id="resetPasswordDialog" class="modal-container" aria-labelledby="resetPasswordTitle">
+    <h3 id="resetPasswordTitle">Cambiar contraseña</h3>
+    <form id="resetPasswordForm">
+      <div class="form-group">
+        <label class="form-label" for="resetPassword">Nueva contraseña (mínimo 12 caracteres)</label>
+        <input id="resetPassword" name="password" type="password" class="form-control" autocomplete="new-password" minlength="12" maxlength="200" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar contraseña</button>
+      <button type="button" id="btnCancelReset" class="btn btn-secondary">Cancelar</button>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast">
     <i class="fa-solid fa-circle-check" style="color: var(--primary); font-size: 1.2rem;"></i>
     <span id="toastMsg">Producto agregado al carrito</span>
   </div>
 
 
-  <script src="js/app.js?v=20261206-1"></script>
+  <script src="js/app.js?v=20261208-1"></script>
 </body>
 </html>

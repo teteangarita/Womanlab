@@ -8,7 +8,7 @@ if (isset($_GET['email']) || isset($_GET['password'])) {
   header('Location: ' . $basePath . '/admin/login.php', true, 303);
   exit;
 }
-$user = WomanLab\Support\Auth::user();
+$user = WomanLab\Support\Auth::validatedUser();
 if ($user && $user['rol'] === 'admin') {
   header('Location: ' . $basePath . '/admin/');
     exit;
@@ -35,7 +35,8 @@ if ($user && $user['rol'] === 'admin') {
       <p id="loginMessage" role="status" aria-live="polite"></p>
       <button type="submit">Ingresar</button>
     </form>
+    <p><a href="<?= htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/?abrir_cuenta=1">Recuperar contraseña</a></p>
   </main>
-  <script src="<?= htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/js/admin-login.js" defer></script>
+  <script src="<?= htmlspecialchars($basePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/js/admin-login.js?v=20261208-1" defer></script>
 </body>
 </html>

@@ -1,4 +1,6 @@
 const storefrontBasePath = new URL('..', document.currentScript.src).pathname.replace(/\/$/, '');
+const initialResetToken = new URLSearchParams(location.hash.slice(1)).get('reset_token');
+if (initialResetToken !== null) history.replaceState(null, '', location.pathname + location.search);
 
 document.addEventListener('DOMContentLoaded', () => {
   let cart = [];
@@ -53,6 +55,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabRegisterBtn = document.getElementById('tabRegisterBtn');
   const loginForm = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
+  const forgotPasswordForm = document.getElementById('forgotPasswordForm');
+  const resetPasswordDialog = document.getElementById('resetPasswordDialog');
+  const resetPasswordForm = document.getElementById('resetPasswordForm');
+  const authFeedback = document.getElementById('authFeedback');
+  const authFeedbackTitle = document.getElementById('authFeedbackTitle');
+  const authFeedbackMessage = document.getElementById('authFeedbackMessage');
+  let redirectAfterFeedback = false;
   const profileForm = document.getElementById('profileForm');
   const loginMessage = document.getElementById('loginMessage');
   const registerMessage = document.getElementById('registerMessage');
@@ -672,13 +681,18 @@ document.addEventListener('DOMContentLoaded', () => {
   async function authRequest(action, body, includeCsrf = false) {
     const headers = { 'Content-Type': 'application/json' };
     if (includeCsrf) headers['X-CSRF-Token'] = currentCsrfToken;
-    const response = await fetch(`${storefrontBasePath}/api/auth.php?action=${action}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body || {})
-    });
-    const result = await response.json();
-    return { ok: response.ok, status: response.status, result };
+    try {
+      const response = await fetch(`${storefrontBasePath}/api/auth.php?action=${action}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body || {})
+      });
+      const result = await response.json();
+      return { ok: response.ok, status: response.status, result };
+    } catch (error) {
+      console.error('Auth request failed:', error);
+      throw new Error('No fue posible conectar con el servicio. Inténtalo nuevamente.');
+    }
   }
 
   function renderAccountView() {
@@ -706,6 +720,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function showLoginTab() {
     loginForm.style.display = 'block';
     registerForm.style.display = 'none';
+    forgotPasswordForm.style.display = 'none';
     tabLoginBtn.className = 'btn btn-primary';
     tabRegisterBtn.className = 'btn btn-secondary';
   }
@@ -713,16 +728,58 @@ document.addEventListener('DOMContentLoaded', () => {
   function showRegisterTab() {
     loginForm.style.display = 'none';
     registerForm.style.display = 'block';
+    forgotPasswordForm.style.display = 'none';
     tabLoginBtn.className = 'btn btn-secondary';
     tabRegisterBtn.className = 'btn btn-primary';
   }
 
   tabLoginBtn.addEventListener('click', showLoginTab);
   tabRegisterBtn.addEventListener('click', showRegisterTab);
+  document.getElementById('btnForgotPassword').addEventListener('click', () => {
+    loginForm.style.display = 'none';
+    registerForm.style.display = 'none';
+    forgotPasswordForm.style.display = 'block';
+    forgotPasswordForm.elements.email.value = loginForm.elements.email.value;
+    forgotPasswordForm.elements.email.focus();
+  });
+  document.getElementById('btnBackToLogin').addEventListener('click', showLoginTab);
+
+  function showAuthFeedback(title, message, redirect = false) {
+    authFeedbackTitle.textContent = title;
+    authFeedbackMessage.textContent = message;
+    redirectAfterFeedback = redirect;
+    authFeedback.showModal();
+  }
+
+  document.getElementById('authFeedbackAccept').addEventListener('click', () => {
+    authFeedback.close();
+    if (redirectAfterFeedback) location.assign(`${storefrontBasePath}/`);
+  });
+  authFeedback.addEventListener('cancel', event => {
+    if (redirectAfterFeedback) event.preventDefault();
+  });
+
+  function authError(result, fallback) {
+    const messages = {
+      invalid_credentials_or_unverified_email: 'Credenciales incorrectas o correo aún no verificado.',
+      invalid_registration: 'Revisa tus datos y utiliza una contraseña de al menos 12 caracteres.',
+      registration_failed: 'No pudimos crear tu cuenta. Es posible que el correo ya esté registrado.',
+      registration_unavailable: 'El servicio de registro no está disponible. Inténtalo más tarde.',
+      invalid_or_expired_token: 'El enlace no es válido o ha vencido. Solicita uno nuevo.',
+      invalid_reset_request: 'Revisa el enlace y la contraseña (mínimo 12 caracteres).',
+      invalid_email: 'Ingresa un correo válido.',
+      too_many_attempts: 'Demasiados intentos. Espera 15 minutos e inténtalo nuevamente.'
+    };
+    return messages[result.error] || fallback;
+  }
 
   accountToggleBtn.addEventListener('click', async () => {
     accountModal.classList.add('open');
-    await refreshSession();
+    try {
+      await refreshSession();
+    } catch (error) {
+      showAuthFeedback('No se pudo consultar la cuenta', error.message);
+    }
   });
 
   btnCloseAccountModal.addEventListener('click', () => {
@@ -739,7 +796,7 @@ document.addEventListener('DOMContentLoaded', () => {
         email: formData.get('email'),
         password: formData.get('password')
       });
-      if (!ok) throw new Error(result.message || result.error || 'No se pudo iniciar sesión.');
+      if (!ok) throw new Error(authError(result, 'No se pudo iniciar sesión.'));
       currentUser = result.user;
       currentCsrfToken = result.csrf_token || '';
       loginMessage.textContent = '';
@@ -747,7 +804,8 @@ document.addEventListener('DOMContentLoaded', () => {
       renderAccountView();
       showToast('Sesión iniciada correctamente');
     } catch (error) {
-      loginMessage.textContent = error.message;
+      loginMessage.textContent = '';
+      showAuthFeedback('No se pudo iniciar sesión', error.message || 'Error de conexión.');
     } finally {
       btnLogin.disabled = false;
     }
@@ -766,13 +824,56 @@ document.addEventListener('DOMContentLoaded', () => {
         email: formData.get('email'),
         password: formData.get('password')
       });
-      if (!ok) throw new Error(result.message || result.error || 'No se pudo crear la cuenta.');
-      registerMessage.textContent = result.message || 'Revisa tu correo para verificar la cuenta.';
+      if (!ok) throw new Error(authError(result, 'No se pudo crear la cuenta.'));
+      registerMessage.textContent = '';
       registerForm.reset();
+      showAuthFeedback('Registro exitoso', result.message, true);
     } catch (error) {
-      registerMessage.textContent = error.message;
+      registerMessage.textContent = '';
+      showAuthFeedback('No se pudo crear la cuenta', error.message || 'Error de conexión.');
     } finally {
       btnRegister.disabled = false;
+    }
+  });
+
+  forgotPasswordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = forgotPasswordForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const { ok, result } = await authRequest('forgot_password', { email: forgotPasswordForm.elements.email.value });
+      if (!ok) throw new Error(authError(result, 'No se pudo procesar la solicitud.'));
+      showLoginTab();
+      showAuthFeedback('Recuperar contraseña', result.message);
+    } catch (error) {
+      showAuthFeedback('No se pudo procesar la solicitud', error.message || 'Error de conexión.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  if (initialResetToken !== null) resetPasswordDialog.showModal();
+  document.getElementById('btnCancelReset').addEventListener('click', () => resetPasswordDialog.close());
+  resetPasswordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = resetPasswordForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const { ok, result } = await authRequest('reset_password', {
+        token: initialResetToken,
+        password: resetPasswordForm.elements.password.value
+      });
+      if (!ok) throw new Error(authError(result, 'No se pudo cambiar la contraseña.'));
+      resetPasswordDialog.close();
+      resetPasswordForm.reset();
+      currentUser = null;
+      currentCsrfToken = '';
+      renderAccountView();
+      showAuthFeedback('Contraseña actualizada', result.message);
+    } catch (error) {
+      showAuthFeedback('No se pudo cambiar la contraseña', error.message || 'Error de conexión.');
+    } finally {
+      button.disabled = false;
     }
   });
 

@@ -79,7 +79,17 @@ En bases existentes sin la columna `tuu_callback_signature`, respalda y aplica u
 
 Después de editar precios o textos desde el administrador, no vuelvas a aplicar los seeds: los seeds son solo para instalación inicial y pueden reponer los valores iniciales. La migración CMS es repetible; su seed usa `INSERT IGNORE` y no sobrescribe entradas ya editadas.
 
-El usuario `admin@example.test` del seed tiene la contraseña temporal `AuditOnly-2026-Test!`. Es únicamente para una base local aislada. Antes de cargar datos en un servidor, elimina esa fila o reemplaza inmediatamente la contraseña por una cuenta con hash generado con `password_hash()` y cambia su correo; nunca expongas esta cuenta en producción.
+El seed ya no crea cuentas administrativas. Las instalaciones anteriores pueden conservar la cuenta de prueba: revísala y desactívala o elimínala de forma controlada. Para bases existentes, respalda y aplica `womanlab-core/database/migrations/0013_password_resets.sql` antes de desplegar el código; las instalaciones nuevas ya incluyen esas tablas.
+
+Con `APP_URL` y `MAIL_FROM` configurados y el envío de correo operativo, ejecuta `php womanlab-core/bin/create-admin.php` desde una terminal privada con acceso a la base. Introduce el nombre y correo de la persona autorizada; el comando no acepta una cuenta existente verificada ni convierte clientes en administradores. El enlace enviado permite activar la cuenta y elegir una contraseña durante una hora; para reenviarlo a un administrador aún no activado, ejecuta el comando nuevamente. Las contraseñas no aparecen en argumentos ni en la terminal.
+
+La recuperación de contraseña envía un enlace de un solo uso, válido una hora, a cuentas activas y verificadas; cambiar la contraseña invalida las sesiones anteriores. El inicio de sesión, registro y recuperación tienen límites por dirección IP en ventanas de 15 minutos. Si hay proxy inverso, configura el servidor web para establecer `REMOTE_ADDR` solo desde proxies confiables; si no, los clientes pueden compartir el mismo límite. No confíes directamente en cabeceras enviadas por clientes.
+
+### Diagnóstico de correo
+
+La aplicación requiere `APP_URL` público y `MAIL_FROM` como dirección de correo válida, definidos en `womanlab-core/.env` o en el entorno del servidor. Usa un remitente autorizado por el dominio y comprueba SPF, DKIM y DMARC. PHP usa `mail()`: necesita un MTA funcional en el hosting; un valor verdadero solo indica aceptación local, no entrega final. Revisa los logs privados de PHP y del MTA, la cola y la carpeta de spam con el proveedor. En Render o entornos sin MTA, configurar solo `MAIL_FROM` no basta; se requiere un transporte de correo compatible.
+
+En el registro suministrado se observan fallos de registro por configuración de correo ausente en diciembre de 2026 y errores por correos duplicados; esto no demuestra el estado actual del servidor ni una causa de entrega posterior a la aceptación del MTA. No compartas logs, respaldos ni credenciales al solicitar soporte.
 
 ## Checkout y TUU
 

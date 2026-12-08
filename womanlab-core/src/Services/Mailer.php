@@ -52,6 +52,20 @@ final class Mailer
         );
     }
 
+    public function sendPasswordReset(string $email, string $name, string $token): void
+    {
+        $url = $this->baseUrl() . '/#reset_token=' . rawurlencode($token);
+        $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $safeUrl = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $body = '<p>Hola ' . $safeName . ', recibimos una solicitud para cambiar tu contraseña.</p>'
+            . '<p>El enlace vence en una hora. Si no solicitaste este cambio, ignora este correo.</p>'
+            . $this->button('Cambiar contraseña', $url)
+            . '<p>También puedes copiar este enlace: <a href="' . $safeUrl . '">' . $safeUrl . '</a></p>';
+        $this->send($email, 'Recupera tu contraseña | Woman Lab',
+            "Hola {$name}, cambia tu contraseña usando este enlace, válido durante una hora: {$url}",
+            $this->layout('Recupera tu contraseña', 'Seguridad de tu cuenta', $body));
+    }
+
     /**
      * @param array<int, array{nombre: string, cantidad: int, precio_unitario: int}> $items
      */
@@ -101,7 +115,7 @@ final class Mailer
     private function send(string $email, string $subject, string $text, string $html): void
     {
         $from = $_ENV['MAIL_FROM'] ?? '';
-        if ($from === '') {
+        if (!is_string($from) || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('El envío de correo no está configurado.');
         }
 
@@ -194,7 +208,10 @@ final class Mailer
     private function baseUrl(): string
     {
         $baseUrl = rtrim($_ENV['APP_URL'] ?? '', '/');
-        if ($baseUrl === '' || ($_ENV['MAIL_FROM'] ?? '') === '') {
+        $parts = parse_url($baseUrl);
+        if (!is_array($parts) || !in_array($parts['scheme'] ?? '', ['https', 'http'], true)
+            || empty($parts['host']) || isset($parts['query']) || isset($parts['fragment'])
+            || !filter_var($_ENV['MAIL_FROM'] ?? '', FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('El envío de correo no está configurado.');
         }
 

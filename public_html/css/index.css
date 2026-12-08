@@ -1667,6 +1667,14 @@ h1, h2, h3, h4, h5, h6 {
   position: relative;
 }
 
+dialog.modal-container {
+  color: var(--text-main);
+}
+
+dialog.modal-container::backdrop {
+  background: rgba(0, 0, 0, 0.88);
+}
+
 .customer-orders-section {
   padding: clamp(3.5rem, 8vw, 6rem) 0;
   scroll-margin-top: 6.5rem;
