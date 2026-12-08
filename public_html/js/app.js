@@ -803,6 +803,13 @@ document.addEventListener('DOMContentLoaded', () => {
       loginMessage.textContent = '';
       loginForm.reset();
       renderAccountView();
+      accountModal.classList.remove('open');
+      closeCart();
+      const homeUrl = new URL(window.location.href);
+      homeUrl.searchParams.delete('abrir_cuenta');
+      homeUrl.hash = '';
+      window.history.replaceState(window.history.state, '', homeUrl);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast('Sesión iniciada correctamente');
     } catch (error) {
       loginMessage.textContent = '';

@@ -85,6 +85,8 @@ Con `APP_URL` y `MAIL_FROM` configurados y el envío de correo operativo, ejecut
 
 La recuperación de contraseña envía un enlace de un solo uso, válido una hora, a cuentas activas y verificadas; cambiar la contraseña invalida las sesiones anteriores. El inicio de sesión, registro y recuperación tienen límites por dirección IP en ventanas de 15 minutos. Si hay proxy inverso, configura el servidor web para establecer `REMOTE_ADDR` solo desde proxies confiables; si no, los clientes pueden compartir el mismo límite. No confíes directamente en cabeceras enviadas por clientes.
 
+Al iniciar sesión desde la tienda se cierra la ventana de cuenta y se vuelve al inicio sin recargar la página, conservando el carrito actual. El carrito sigue estando solo en la memoria de esa pestaña: no persiste al recargar o cerrar la página.
+
 ### Diagnóstico de correo
 
 La aplicación requiere `APP_URL` público y `MAIL_FROM` como dirección de correo válida, definidos en `womanlab-core/.env` o en el entorno del servidor. Usa un remitente autorizado por el dominio y comprueba SPF, DKIM y DMARC. Por defecto usa `mail()`, que necesita un MTA funcional en el hosting. Alternativamente puede enviar mediante SMTP autenticado con TLS implícito usando la extensión cURL; no hay cambio de dependencias de Composer.
