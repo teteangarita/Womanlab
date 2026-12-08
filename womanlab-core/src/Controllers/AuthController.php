@@ -130,6 +130,10 @@ final class AuthController
 
     private static function forgotPassword(PDO $db, array $payload): never
     {
+        if (!class_exists(PasswordResetService::class) || !class_exists(Mailer::class) || !class_exists(TokenService::class)) {
+            error_log('Password reset unavailable: required classes could not be loaded.');
+            ApiResponse::fail('service_unavailable', 503);
+        }
         $email = strtolower(trim((string) ($payload['email'] ?? '')));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
             ApiResponse::fail('invalid_email', 422);

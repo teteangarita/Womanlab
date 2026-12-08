@@ -768,6 +768,7 @@ document.addEventListener('DOMContentLoaded', () => {
       invalid_or_expired_token: 'El enlace no es válido o ha vencido. Solicita uno nuevo.',
       invalid_reset_request: 'Revisa el enlace y la contraseña (mínimo 12 caracteres).',
       invalid_email: 'Ingresa un correo válido.',
+      service_unavailable: 'El servicio no está disponible. Inténtalo más tarde.',
       too_many_attempts: 'Demasiados intentos. Espera 15 minutos e inténtalo nuevamente.'
     };
     return messages[result.error] || fallback;

@@ -91,6 +91,15 @@ La aplicación requiere `APP_URL` público y `MAIL_FROM` como dirección de corr
 
 En el registro suministrado se observan fallos de registro por configuración de correo ausente en diciembre de 2026 y errores por correos duplicados; esto no demuestra el estado actual del servidor ni una causa de entrega posterior a la aceptación del MTA. No compartas logs, respaldos ni credenciales al solicitar soporte.
 
+Si el log indica `Class "WomanLab\Services\PasswordResetService" not found`, el envío no llegó a ejecutarse. Comprueba que `womanlab-core/src/Services/PasswordResetService.php` exista en el núcleo que usa la aplicación y que el despliegue incluya todos los archivos nuevos. Desde el directorio que contiene **ese** `womanlab-core/`, `composer.json` y `vendor/`, regenera el autoloader después de subir el código:
+
+```bash
+composer dump-autoload --no-dev --classmap-authoritative
+php -r 'require "vendor/autoload.php"; var_dump(class_exists("WomanLab\\Services\\PasswordResetService"));'
+```
+
+La comprobación debe mostrar `bool(true)`. Si funciona en CLI pero no en la web, verifica que ambos usen el mismo núcleo y autoloader y consulta al hosting cómo reiniciar PHP o invalidar OPcache. Después solicita nuevamente el enlace con una cuenta activa y verificada. Si el error cambia a un fallo de correo, revisa la configuración y el MTA; esta comprobación no demuestra entrega efectiva. El formulario devuelve el mismo mensaje para cuentas inexistentes y existentes para evitar revelar si una dirección está registrada.
+
 ## Checkout y TUU
 
 `POST /api/checkout.php` espera exclusivamente:
