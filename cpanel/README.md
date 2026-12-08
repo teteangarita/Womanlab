@@ -119,6 +119,7 @@ Las trazas de registro, verificación y recuperación se escriben en el log priv
 - `rate_limited`: se alcanzó el límite de intentos; espera 15 minutos. `stage=rate_limit` con SQLSTATE indica un error de base o de migración.
 - `app_url=missing/invalid` o `mail_from=missing/invalid`: corrige la configuración privada. `sendmail_path_configured` solo indica si PHP tiene una ruta configurada, no que el correo funcione.
 - `event=transport_rejected`: el transporte rechazó el envío. Con SMTP, `curl_code` y `smtp_code` ayudan a diagnosticar conexión TLS, autenticación o rechazo; no se registran los mensajes del servidor porque pueden incluir datos sensibles. Con `mail()`, revisa el MTA. `transport_accepted delivery=unconfirmed` solo significa aceptación por el transporte, no entrega al buzón; comprueba cola, rebotes, spam y SPF/DKIM/DMARC con el proveedor.
+- Si un rebote indica `message has lines too long for transport`, actualiza `Mailer.php`: ambas partes del mensaje se codifican en base64 con líneas de hasta 76 caracteres. Después solicita un enlace nuevo y comprueba su recepción.
 - `stage=transaction_commit` con `event=failed` después de `transport_accepted` significa que el correo pudo enviarse pero el registro o token no quedó confirmado; el enlace podría no funcionar. Solicita uno nuevo tras corregir la base.
 
 ## Checkout y TUU
