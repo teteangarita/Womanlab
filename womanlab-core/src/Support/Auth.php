@@ -12,23 +12,33 @@ final class Auth
 
     public static function requireRole(string $role = 'cliente'): array
     {
-        $user = self::user();
+        $user = self::validatedUser();
         if ($user === null) {
             ApiResponse::fail('authentication_required', 401);
         }
-        $query = Database::connection()->prepare('SELECT rol, activo FROM usuarios WHERE id = ? LIMIT 1');
+        if ($role === 'admin' && $user['rol'] !== 'admin') {
+            ApiResponse::fail('forbidden', 403);
+        }
+        return $user;
+    }
+
+    public static function validatedUser(): ?array
+    {
+        $user = self::user();
+        if ($user === null) {
+            return null;
+        }
+        $query = Database::connection()->prepare('SELECT rol, activo, password_hash FROM usuarios WHERE id = ? LIMIT 1');
         $query->execute([(int) ($user['id'] ?? 0)]);
         $current = $query->fetch();
-        if (!$current || !(int) $current['activo']) {
-            unset($_SESSION['user'], $_SESSION['csrf_token']);
-            ApiResponse::fail('authentication_required', 401);
+        if (!$current || !(int) $current['activo'] || !isset($_SESSION['auth_hash'])
+            || !hash_equals($_SESSION['auth_hash'], hash('sha256', $current['password_hash']))) {
+            unset($_SESSION['user'], $_SESSION['csrf_token'], $_SESSION['auth_hash']);
+            return null;
         }
         if ($current['rol'] !== $user['rol']) {
             $_SESSION['user']['rol'] = $current['rol'];
             $user['rol'] = $current['rol'];
-        }
-        if ($role === 'admin' && $user['rol'] !== 'admin') {
-            ApiResponse::fail('forbidden', 403);
         }
         return $user;
     }

@@ -45,8 +45,10 @@ Si usas el Administrador de archivos, sube el contenido de cada carpeta a los mi
 1. En **MultiPHP Manager** selecciona PHP 8.2 o superior. En **Seleccionar versión de PHP** habilita `pdo_mysql`, `curl`, `mbstring`, `fileinfo` y `openssl`; consulta al hosting si alguna extensión está integrada o no aparece.
 2. En **Bases de datos MySQL**, crea la base y el usuario, añade el usuario a la base y otorga permisos sobre ella. Apunta sus nombres completos con prefijo, por ejemplo `usuario_womanlab` y `usuario_wlab`.
 3. En **phpMyAdmin**, selecciona esa base en el panel izquierdo. En **Importar**, selecciona `womanlab-core/database/schema.sql` y ejecuta la importación. Repite con `seeds.sql`. Los archivos no crean ni seleccionan otra base. No reapliques seeds en una instalación existente: pueden restablecer precios y credenciales.
-4. El seed crea `admin@example.test` con contraseña pública `AuditOnly-2026-Test!`. Úsala solo en un entorno aislado. **Antes de publicar**, elimina la cuenta o cambia su correo y hash con `password_hash()`. Nunca dejes esa contraseña en producción. La guía `cpanel/README.md` contiene información adicional de migraciones y administración.
+4. El seed ya no crea administradores. Configura el correo y ejecuta `php womanlab-core/bin/create-admin.php` en una terminal privada; el administrador activa su cuenta y establece su contraseña mediante el enlace enviado. Revisa y desactiva cualquier cuenta de prueba creada anteriormente. Consulta `cpanel/README.md` para los detalles.
 5. Si la base ya existía antes de las migraciones de callbacks, haz un respaldo y aplica una sola vez `database/migrations/0003_tuu_callback_signature.sql` y `database/migrations/0004_tuu_callback_message.sql` cuando falten esas columnas. No las ejecutes sobre una base nueva creada con el esquema actual.
+
+6. Para una base existente, respáldala y aplica `womanlab-core/database/migrations/0013_password_resets.sql` antes de desplegar esta versión; crea las tablas de recuperación y limitación de intentos.
 
 ## 3. Archivo privado de configuración
 

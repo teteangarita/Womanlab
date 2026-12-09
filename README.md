@@ -5,10 +5,6 @@ http://localhost:3390/admin/login.php
 
 Las nuevas compras usan Mercado Pago Checkout Pro, desactivado por defecto. Consulta [la guía de integración](cpanel/MERCADO_PAGO.md) para migración, credenciales, webhook, cron, pruebas y límites antes de habilitarlo. Las secciones TUU de esta página son históricas y no describen el checkout actual; el callback anterior se conserva para transacciones pendientes y la emisión DTE sigue siendo independiente.
 
-Usuario de prueba: admin@example.test
-Contraseña temporal: AuditOnly-2026-Test!
-
-
 composer install --no-interaction --prefer-dist
 composer install --no-dev --no-interaction --prefer-dist --classmap-authoritative
 
@@ -37,23 +33,8 @@ Este despliegue usa PHP 8.2 y Apache en Docker. Render sirve únicamente `public
 	mysql --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" --password --ssl-mode=VERIFY_IDENTITY --ssl-ca="$DB_CA" "$DB_NAME" < womanlab-core/database/seeds.sql
 	```
 
-	El cliente solicita la contraseña en cada comando. Para DBeaver, configura una conexión MySQL con host, puerto y base del proveedor, activa TLS con verificación de CA y nombre de host, abre cada archivo SQL y ejecuta primero el esquema y luego los seeds completos. Estas instrucciones son solo para instalaciones nuevas: no reapliques los seeds a una base con datos, ya que restablecen precios y la cuenta de prueba.
-4. El seed crea `admin@example.test` con una contraseña pública de prueba. **Antes de publicar**, sustitúyela y cambia el correo por uno propio. Genera un hash en una terminal privada con PHP:
-
-	```bash
-	read -r -s -p 'Nueva contraseña de administrador: ' ADMIN_PASSWORD; printf '\n'
-	printf '%s' "$ADMIN_PASSWORD" | php -r 'echo password_hash(stream_get_contents(STDIN), PASSWORD_DEFAULT), PHP_EOL;'
-	unset ADMIN_PASSWORD
-	```
-
-	Conéctate mediante el cliente o DBeaver y ejecuta, reemplazando el correo y el hash por los propios:
-
-	```sql
-	UPDATE usuarios SET email = 'admin@tu-dominio.cl', password_hash = 'HASH_GENERADO'
-	WHERE email = 'admin@example.test' AND rol = 'admin';
-	```
-
-	Verifica que se actualizó una fila y que puedes iniciar sesión. No publiques contraseñas ni hashes en el repositorio. Usa un usuario de base con permisos limitados y realiza respaldos.
+	El cliente solicita la contraseña en cada comando. Para DBeaver, configura una conexión MySQL con host, puerto y base del proveedor, activa TLS con verificación de CA y nombre de host, abre cada archivo SQL y ejecuta primero el esquema y luego los seeds completos. Estas instrucciones son solo para instalaciones nuevas: no reapliques los seeds a una base con datos, ya que restablecen precios.
+4. El seed ya no crea administradores. Configura primero el correo y crea cada cuenta desde una terminal privada con `php womanlab-core/bin/create-admin.php`. El enlace enviado al correo activa la cuenta y permite definir la contraseña durante una hora. Consulta la guía de cPanel para migraciones, cuentas antiguas y diagnóstico de correo.
 
 ### 2. Crear el servicio en Render
 
@@ -96,4 +77,4 @@ El webhook PHP valida los campos de formulario `x_*` y la firma `x_signature`. L
 - El sistema de archivos es efímero: las imágenes subidas se pierden al reiniciar o redesplegar. Para conservarlas, integra almacenamiento externo de objetos; un disco persistente requiere un plan compatible. Haz respaldos externos de la base.
 - Las sesiones PHP locales también son efímeras. Para una operación con varias instancias o sesiones persistentes, usa un almacén compartido.
 - Configura externamente las tareas periódicas `womanlab-core/bin/expire-orders.php` y `retry-dte.php` con acceso al mismo entorno y base; el Web Service no ejecuta cron automáticamente. La emisión DTE requiere configuración y validación adicional.
-- La aplicación usa `mail()`; configura un proveedor de correo apropiado antes de depender de la verificación de email. Consulta detalles de la aplicación y sus pruebas en `cpanel/README.md`.
+- El correo usa `mail()` por defecto; también admite SMTP autenticado con TLS implícito. Configura y verifica un proveedor antes de depender de la verificación de email; consulta `cpanel/README.md`.

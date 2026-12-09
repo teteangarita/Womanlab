@@ -13,7 +13,9 @@ La integración utiliza PHP 8.2 o superior, MySQL/MariaDB, CLP y el esquema `ord
    * * * * * /usr/bin/php /home/USUARIO/womanlab-core/bin/process-mercadopago.php
    ```
 
-   Ajusta ambas rutas. En Render se requiere un servicio de tareas programadas externo o equivalente con acceso a la misma base y variables; el servicio web no ejecuta cron por sí solo. Configura también `bin/expire-orders.php` según las guías existentes. Supervisa las ejecuciones y los eventos pendientes, y configura alertas ante errores o acumulación.
+   Ajusta ambas rutas. El ejecutable debe ser **PHP CLI**, no `php-cgi` ni una URL HTTP: compruébalo con `/ruta/a/php -r 'echo PHP_SAPI, PHP_EOL;'`, que debe mostrar `cli`. El trabajador rechaza otras interfaces antes de procesar eventos. Tras cambiar la tarea, comprueba los logs y los eventos pendientes; si una ejecución anterior terminó con `Undefined constant "STDOUT"`, pudo haber procesado eventos antes del error, por lo que debes revisar su estado antes de intervenir.
+
+   En Render se requiere un servicio de tareas programadas externo o equivalente con acceso a la misma base y variables; el servicio web no ejecuta cron por sí solo. Configura también `bin/expire-orders.php` según las guías existentes. Supervisa las ejecuciones y los eventos pendientes, y configura alertas ante errores o acumulación.
 
 ## Prueba en entorno aislado
 

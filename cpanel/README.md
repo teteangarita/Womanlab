@@ -79,7 +79,50 @@ En bases existentes sin la columna `tuu_callback_signature`, respalda y aplica u
 
 Después de editar precios o textos desde el administrador, no vuelvas a aplicar los seeds: los seeds son solo para instalación inicial y pueden reponer los valores iniciales. La migración CMS es repetible; su seed usa `INSERT IGNORE` y no sobrescribe entradas ya editadas.
 
-El usuario `admin@example.test` del seed tiene la contraseña temporal `AuditOnly-2026-Test!`. Es únicamente para una base local aislada. Antes de cargar datos en un servidor, elimina esa fila o reemplaza inmediatamente la contraseña por una cuenta con hash generado con `password_hash()` y cambia su correo; nunca expongas esta cuenta en producción.
+El seed ya no crea cuentas administrativas. Las instalaciones anteriores pueden conservar la cuenta de prueba: revísala y desactívala o elimínala de forma controlada. Para bases existentes, respalda y aplica `womanlab-core/database/migrations/0013_password_resets.sql` antes de desplegar el código; las instalaciones nuevas ya incluyen esas tablas.
+
+Con `APP_URL` y `MAIL_FROM` configurados y el envío de correo operativo, ejecuta `php womanlab-core/bin/create-admin.php` desde una terminal privada con acceso a la base. Introduce el nombre y correo de la persona autorizada; el comando no acepta una cuenta existente verificada ni convierte clientes en administradores. El enlace enviado permite activar la cuenta y elegir una contraseña durante una hora; para reenviarlo a un administrador aún no activado, ejecuta el comando nuevamente. Las contraseñas no aparecen en argumentos ni en la terminal.
+
+La recuperación de contraseña envía un enlace de un solo uso, válido una hora, a cuentas activas y verificadas; cambiar la contraseña invalida las sesiones anteriores. El inicio de sesión, registro y recuperación tienen límites por dirección IP en ventanas de 15 minutos. Si hay proxy inverso, configura el servidor web para establecer `REMOTE_ADDR` solo desde proxies confiables; si no, los clientes pueden compartir el mismo límite. No confíes directamente en cabeceras enviadas por clientes.
+
+Al iniciar sesión desde la tienda se cierra la ventana de cuenta y se vuelve al inicio sin recargar la página, conservando el carrito actual. El carrito sigue estando solo en la memoria de esa pestaña: no persiste al recargar o cerrar la página.
+
+### Diagnóstico de correo
+
+La aplicación requiere `APP_URL` público y `MAIL_FROM` como dirección de correo válida, definidos en `womanlab-core/.env` o en el entorno del servidor. Usa un remitente autorizado por el dominio y comprueba SPF, DKIM y DMARC. Por defecto usa `mail()`, que necesita un MTA funcional en el hosting. Alternativamente puede enviar mediante SMTP autenticado con TLS implícito usando la extensión cURL; no hay cambio de dependencias de Composer.
+
+Para cPanel, configura en el `.env` privado (fuera de la raíz web) o en variables de entorno:
+
+```dotenv
+MAIL_TRANSPORT=smtp
+MAIL_FROM=ventas@tudominio.cl
+MAIL_SMTP_HOST=mail.tudominio.cl
+MAIL_SMTP_PORT=465
+MAIL_SMTP_USERNAME=ventas@tudominio.cl
+MAIL_SMTP_PASSWORD='CONTRASEÑA_NUEVA_PRIVADA'
+```
+
+Sustituye los ejemplos por los datos de tu proveedor y la contraseña rotada. No guardes ni compartas el archivo, la contraseña o los logs sensibles. Si la contraseña contiene comillas simples u otros caracteres especiales, usa una sintaxis compatible con dotenv o una variable de entorno segura. El transporte SMTP requiere TLS implícito y verifica el certificado y nombre del servidor; no desactives esa verificación. El puerto 587 con STARTTLS no está implementado. El proceso PHP necesita acceso a la red y certificados CA válidos. `MAIL_TRANSPORT=mail` (o no definirlo) conserva el transporte anterior; un valor inválido o SMTP incompleto falla sin recurrir silenciosamente a `mail()`.
+
+En el registro suministrado se observan fallos de registro por configuración de correo ausente en diciembre de 2026 y errores por correos duplicados; esto no demuestra el estado actual del servidor ni una causa de entrega posterior a la aceptación del MTA. No compartas logs, respaldos ni credenciales al solicitar soporte.
+
+Si el log indica `Class "WomanLab\Services\PasswordResetService" not found`, el envío no llegó a ejecutarse. Comprueba que `womanlab-core/src/Services/PasswordResetService.php` exista en el núcleo que usa la aplicación y que el despliegue incluya todos los archivos nuevos. Desde el directorio que contiene **ese** `womanlab-core/`, `composer.json` y `vendor/`, regenera el autoloader después de subir el código:
+
+```bash
+composer dump-autoload --no-dev --classmap-authoritative
+php -r 'require "vendor/autoload.php"; var_dump(class_exists("WomanLab\\Services\\PasswordResetService"));'
+```
+
+La comprobación debe mostrar `bool(true)`. Si funciona en CLI pero no en la web, verifica que ambos usen el mismo núcleo y autoloader y consulta al hosting cómo reiniciar PHP o invalidar OPcache. Después solicita nuevamente el enlace con una cuenta activa y verificada. Si el error cambia a un fallo de correo, revisa la configuración y el MTA; esta comprobación no demuestra entrega efectiva. El formulario devuelve el mismo mensaje para cuentas inexistentes y existentes para evitar revelar si una dirección está registrada.
+
+Las trazas de registro, verificación y recuperación se escriben en el log privado de PHP, normalmente `womanlab-core/logs/php_errors.log` cuando el directorio es escribible; de lo contrario, consulta el log configurado por el hosting. Busca líneas `[auth trace=...]` y `[mail trace=...]` con el mismo identificador; la respuesta HTTP también lo incluye en `X-Request-Id`. No se registran direcciones, contraseñas ni tokens. Protege y rota los logs, pues revelan el estado de solicitudes de cuentas.
+
+- `account_not_found`, `account_inactive` o `account_unverified`: la recuperación no intenta enviar correo. Solo las cuentas activas y verificadas son elegibles.
+- `rate_limited`: se alcanzó el límite de intentos; espera 15 minutos. `stage=rate_limit` con SQLSTATE indica un error de base o de migración.
+- `app_url=missing/invalid` o `mail_from=missing/invalid`: corrige la configuración privada. `sendmail_path_configured` solo indica si PHP tiene una ruta configurada, no que el correo funcione.
+- `event=transport_rejected`: el transporte rechazó el envío. Con SMTP, `curl_code` y `smtp_code` ayudan a diagnosticar conexión TLS, autenticación o rechazo; no se registran los mensajes del servidor porque pueden incluir datos sensibles. Con `mail()`, revisa el MTA. `transport_accepted delivery=unconfirmed` solo significa aceptación por el transporte, no entrega al buzón; comprueba cola, rebotes, spam y SPF/DKIM/DMARC con el proveedor.
+- Si un rebote indica `message has lines too long for transport`, actualiza `Mailer.php`: ambas partes del mensaje se codifican en base64 con líneas de hasta 76 caracteres. Después solicita un enlace nuevo y comprueba su recepción.
+- `stage=transaction_commit` con `event=failed` después de `transport_accepted` significa que el correo pudo enviarse pero el registro o token no quedó confirmado; el enlace podría no funcionar. Solicita uno nuevo tras corregir la base.
 
 ## Checkout y TUU
 
@@ -130,6 +173,8 @@ Rutas de autenticación: `POST /api/auth.php?action=register`, `login`, `me` y `
 Las sesiones usan cookie `Secure`, `HttpOnly`, `SameSite=Strict`, regeneración de ID al iniciar sesión y CSRF en cambios administrativos. La administración está en `/admin/`; solo rol `admin`. El panel incluye búsqueda de productos, CRUD de catálogo, filtros de pedidos, CRUD de clientes con baja lógica y pestañas CMS para membresías/promociones, staff, servicios y contacto. Desactivar un cliente impide nuevos inicios de sesión y sus siguientes solicitudes protegidas. Los precios de membresías/servicios vinculados actualizan el SKU que valida checkout. Se pueden subir imágenes JPEG/PNG/WebP de hasta 5 MB. Restringe además el acceso a `/admin` por VPN/IP si el hosting lo permite.
 
 En una base que ya tenía el esquema anterior, aplica `womanlab-core/database/migrations/0002_admin_content.sql` y después `womanlab-core/database/cms-seeds.sql`. El seed CMS usa `INSERT IGNORE`: añade las filas iniciales que falten sin reemplazar ediciones. No vuelvas a importar el seed general para desplegar cambios de administrador.
+
+Para una base existente con los cuatro planes canónicos de membresía, respáldala y ejecuta una sola vez `womanlab-core/database/migrations/0005_membership_carousel_cycles.sql`. La migración corrige los SKU de mensual, trimestral, semestral y anual, restaura el precio mensual del seed a $40.000 y guarda la duración usada por los filtros del carrusel. Conserva los otros precios de catálogo y no cambia pedidos históricos.
 
 ## Ejecución local
 

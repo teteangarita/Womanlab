@@ -72,6 +72,7 @@ select[aria-invalid="true"] { border-color: var(--admin-bad); box-shadow: 0 0 0 
 .admin-record-form .form-section-heading span { font-weight: 800; }
 .admin-record-form .form-section-heading small,
 .admin-record-form label small { color: var(--admin-muted); font-size: .72rem; }
+.admin-record-form [hidden] { display: none; }
 .admin-modal { width: min(520px, calc(100% - 2rem)); padding: 0; border: 1px solid var(--admin-border); border-radius: 14px; background: transparent; color: var(--admin-text); }
 .admin-modal::backdrop { background: rgba(7, 3, 12, .78); backdrop-filter: blur(5px); }
 .admin-modal-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 1rem; padding: 1.25rem; background: var(--admin-surface); }

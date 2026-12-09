@@ -11,6 +11,7 @@ use WomanLab\Support\ApiResponse;
 final class SiteContentController
 {
     private const SECTIONS = ['membership', 'staff', 'service', 'contact'];
+    private const MEMBERSHIP_CYCLES = ['monthly', 'quarterly', 'semiannual', 'annual'];
 
     public static function publicIndex(PDO $db): never
     {
@@ -121,6 +122,10 @@ final class SiteContentController
         if (!is_array($details) || strlen(json_encode($details) ?: '') > 8000) {
             $fields['details'] = 'Las características contienen datos JSON no válidos o demasiado extensos.';
         }
+        if ($section === 'membership' && is_array($details) && array_key_exists('cycle', $details)
+            && (!is_string($details['cycle']) || !in_array($details['cycle'], self::MEMBERSHIP_CYCLES, true))) {
+            $fields['cycle'] = 'Selecciona una duración válida para el carrusel.';
+        }
         if ($image !== null && (str_contains($image, '..') || !preg_match('#^/?(?:assets|uploads)/[a-zA-Z0-9_./-]+$#', $image))) {
             $fields['image_url'] = 'La ruta de imagen no es válida.';
         }
@@ -129,6 +134,10 @@ final class SiteContentController
         }
         if ($productSku !== null && ($price === null || !in_array($section, ['membership', 'service'], true))) {
             $fields['product_sku'] = 'Este SKU solo puede vincularse a membresías o servicios y requiere un precio.';
+        }
+        if ($section === 'membership' && $isPromotion === 0 && $productSku !== null
+            && !str_starts_with($productSku, 'plan-membership-')) {
+            $fields['product_sku'] = 'Los productos cobrables de membresía deben usar un SKU que comience con plan-membership-.';
         }
         if ($fields) ApiResponse::failValidation('Revisa los datos destacados del contenido.', $fields);
 

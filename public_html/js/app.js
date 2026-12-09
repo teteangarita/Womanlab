@@ -1,8 +1,28 @@
 const storefrontBasePath = new URL('..', document.currentScript.src).pathname.replace(/\/$/, '');
+const initialResetToken = new URLSearchParams(location.hash.slice(1)).get('reset_token');
+if (initialResetToken !== null) history.replaceState(null, '', location.pathname + location.search);
 
 document.addEventListener('DOMContentLoaded', () => {
-  const cart = [];
-  let currentBillingCycle = 'monthly';
+  let cart = [];
+  let currentMembershipFilter = 'all';
+  const membershipCycles = {
+    monthly: { term: 'mes' },
+    quarterly: { term: 'trimestre' },
+    semiannual: { term: 'semestre' },
+    annual: { term: 'año' }
+  };
+  const membershipCycleBySlug = {
+    monthly: 'monthly',
+    quarterly: 'quarterly',
+    semiannual: 'semiannual',
+    annual: 'annual'
+  };
+  const membershipCycleBySku = {
+    'plan-membership-monthly': 'monthly',
+    'plan-membership-quarterly': 'quarterly',
+    'plan-membership-semiannual': 'semiannual',
+    'plan-membership-annual': 'annual'
+  };
 
   const cartToggleBtn = document.getElementById('cartToggleBtn');
   const cartDrawer = document.getElementById('cartDrawer');
@@ -34,21 +54,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabLoginBtn = document.getElementById('tabLoginBtn');
   const tabRegisterBtn = document.getElementById('tabRegisterBtn');
   const loginForm = document.getElementById('loginForm');
-  const forgotPasswordForm = document.getElementById('forgotPasswordForm');
   const registerForm = document.getElementById('registerForm');
+  const forgotPasswordForm = document.getElementById('forgotPasswordForm');
+  const resetPasswordDialog = document.getElementById('resetPasswordDialog');
+  const resetPasswordForm = document.getElementById('resetPasswordForm');
+  const authFeedback = document.getElementById('authFeedback');
+  const authFeedbackTitle = document.getElementById('authFeedbackTitle');
+  const authFeedbackMessage = document.getElementById('authFeedbackMessage');
+  let redirectAfterFeedback = false;
   const profileForm = document.getElementById('profileForm');
   const loginMessage = document.getElementById('loginMessage');
-  const forgotPasswordMessage = document.getElementById('forgotPasswordMessage');
   const registerMessage = document.getElementById('registerMessage');
   const profileMessage = document.getElementById('profileMessage');
   const btnLogin = document.getElementById('btnLogin');
   const btnRegister = document.getElementById('btnRegister');
   const btnSaveProfile = document.getElementById('btnSaveProfile');
   const btnLogout = document.getElementById('btnLogout');
-
-  const btnForgotPassword = document.getElementById('btnForgotPassword');
-  const btnBackToLogin = document.getElementById('btnBackToLogin');
-  const btnForgotPasswordSubmit = document.getElementById('btnForgotPasswordSubmit');
 
   let currentUser = null;
   let currentCsrfToken = '';
@@ -172,45 +193,63 @@ document.addEventListener('DOMContentLoaded', () => {
     const sortedEntries = [...entries].sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
     const regularEntries = sortedEntries.filter(entry => !Number(entry.es_promocion));
     const promotionEntries = sortedEntries.filter(entry => Number(entry.es_promocion));
-
     grid.replaceChildren();
 
     regularEntries.forEach(entry => {
       const details = entry.details || {};
+      const configuredCycle = details.cycle;
+      const cycle = Object.prototype.hasOwnProperty.call(membershipCycles, configuredCycle)
+        ? configuredCycle
+        : membershipCycleBySlug[entry.slug] || membershipCycleBySku[entry.product_sku] || 'monthly';
+      const product = entry.product_sku ? catalogById.get(entry.product_sku) : null;
+      const priceValue = product?.precio ?? entry.price;
       const card = makeElement('article', 'glass-panel glass-panel-hover pricing-card membership-card');
-      card.id = `slide-${entry.slug || entry.product_sku}`;
-
+      card.id = `slide-plan-${entry.slug}`;
+      card.dataset.cycle = cycle;
       const content = makeElement('div');
+      if (details.badge) content.append(makeElement('span', 'popular-badge', details.badge));
       content.append(makeElement('h3', 'card-plan-title', details.display_title || entry.title));
       content.append(makeElement('p', 'card-plan-desc', entry.description || 'Acceso completo a la membresía Woman Lab.'));
 
-      const price = makeElement('div', 'card-price');
-      price.append(document.createTextNode(formatCurrency(entry.price || 0)));
-      price.append(makeElement('span', '', ` / ${details.term || 'mes'}`));
-      content.append(price);
+      if (priceValue !== null && priceValue !== undefined) {
+        const price = makeElement('div', 'card-price');
+        price.append(document.createTextNode(formatCurrency(priceValue)));
+        price.append(makeElement('span', '', ` / ${details.term || membershipCycles[cycle].term}`));
+        content.append(price);
+      }
 
       const features = makeElement('ul', 'plan-features');
       appendFeatures(features, details.features);
       content.append(features);
+      if (details.note) content.append(makeElement('p', 'card-plan-desc membership-note', details.note));
 
-      if (details.note) {
-        content.append(makeElement('p', 'card-plan-desc membership-note', details.note));
+      if (entry.product_sku) {
+        const button = makeElement('button', 'btn btn-primary btn-add-plan');
+        button.type = 'button';
+        button.style.width = '100%';
+        if (product) {
+          button.dataset.id = product.id;
+          button.dataset.name = product.nombre;
+          button.dataset.price = String(product.precio);
+          button.textContent = 'Agregar membresía al carrito';
+          button.addEventListener('click', () => {
+            cart = cart.filter(item => !item.id.startsWith('plan-membership-'));
+            addToCart(button.dataset.id, button.dataset.name, Number(button.dataset.price), 'assets/images/hero_gym.png');
+            openCart();
+          });
+        } else {
+          button.disabled = true;
+          button.textContent = 'No disponible';
+        }
+        card.append(content, button);
+      } else {
+        const link = makeElement('a', 'btn btn-cyan', details.button_text || 'Consultar plan');
+        link.href = entry.link_url || 'https://wa.me/message/ETH2YQ3YBNFMC1';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.style.width = '100%';
+        card.append(content, link);
       }
-
-      const button = makeElement('button', 'btn btn-primary btn-add-plan');
-      button.type = 'button';
-      button.dataset.id = entry.product_sku;
-      button.dataset.name = entry.title;
-      button.dataset.price = String(entry.price || 0);
-      button.style.width = '100%';
-      button.textContent = 'Agregar membresía al carrito';
-      button.addEventListener('click', () => {
-        cart = cart.filter(item => !item.id.startsWith('plan-membership-'));
-        addToCart(button.dataset.id, button.dataset.name, Number(button.dataset.price), 'assets/images/hero_gym.png');
-        openCart();
-      });
-
-      card.append(content, button);
       grid.append(card);
     });
 
@@ -252,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    setupMembershipCarousel();
+    filterMembershipCards(currentMembershipFilter);
   }
 
   function renderStaff(entries) {
@@ -593,59 +632,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  const membershipPrices = {
-    monthly: { id: 'plan-membership-monthly', label: 'Mensual', term: 'mes' },
-    quarterly: { id: 'plan-membership-quarterly', label: 'Trimestral', term: 'trimestre' },
-    semiannual: { id: 'plan-membership-semiannual', label: 'Semestre', term: 'semestre' },
-    annual: { id: 'plan-membership-annual', label: 'Anual', term: 'año' }
-  };
-
-  function updateMembershipPrice() {
-    const membershipPrice = document.getElementById('priceStandard');
-    const membershipButton = document.querySelector('.membership-card .btn-add-plan');
-    const selected = membershipPrices[currentBillingCycle];
-    const product = catalogById.get(selected.id);
-
-    if (!membershipPrice || !membershipButton) return;
-    if (!product) {
-      membershipButton.disabled = true;
-      return;
-    }
-
-    membershipPrice.innerHTML = `${formatCurrency(product.precio)} <span>/ ${selected.term}</span>`;
-    membershipButton.dataset.id = product.id;
-    membershipButton.dataset.price = String(product.precio);
-    membershipButton.dataset.name = product.nombre;
-    membershipButton.disabled = false;
-  }
-
-  catalogReady.then(updateMembershipPrice);
-
   document.querySelectorAll('.cycle-btn').forEach(button => {
     button.addEventListener('click', () => {
-      currentBillingCycle = button.dataset.cycle;
-      const selectedPrice = membershipPrices[currentBillingCycle];
-      const product = catalogById.get(selectedPrice.id);
-      const membershipPrice = document.getElementById('priceStandard');
-      const membershipButton = document.querySelector('.membership-card .btn-add-plan');
-
-      document.querySelectorAll('.cycle-btn').forEach(option => {
-        const isSelected = option === button;
-        option.classList.toggle('active', isSelected);
-        option.setAttribute('aria-pressed', String(isSelected));
-      });
-
-      if (product && membershipPrice && membershipButton) {
-        membershipPrice.innerHTML = `${formatCurrency(product.precio)} <span>/ ${selectedPrice.term}</span>`;
-        membershipButton.dataset.id = product.id;
-        membershipButton.dataset.price = String(product.precio);
-        membershipButton.dataset.name = product.nombre;
-        membershipButton.disabled = false;
-      } else if (membershipButton) {
-        membershipButton.disabled = true;
-      }
+      filterMembershipCards(button.dataset.cycle);
     });
   });
+
+  function filterMembershipCards(cycle) {
+    currentMembershipFilter = cycle === 'all' || Object.prototype.hasOwnProperty.call(membershipCycles, cycle)
+      ? cycle
+      : 'all';
+    const track = document.getElementById('carouselTrack');
+    if (!track) return;
+
+    document.querySelectorAll('.cycle-btn').forEach(button => {
+      const isSelected = button.dataset.cycle === currentMembershipFilter;
+      button.classList.toggle('active', isSelected);
+      button.setAttribute('aria-pressed', String(isSelected));
+    });
+
+    track.querySelectorAll('.pricing-card').forEach(card => {
+      card.hidden = currentMembershipFilter !== 'all'
+        && (card.dataset.cycle || 'monthly') !== currentMembershipFilter;
+    });
+    track.scrollLeft = 0;
+    setupMembershipCarousel();
+  }
 
   const filterBtns = document.querySelectorAll('.filter-btn');
   const productCards = document.querySelectorAll('.product-card');
@@ -669,13 +681,18 @@ document.addEventListener('DOMContentLoaded', () => {
   async function authRequest(action, body, includeCsrf = false) {
     const headers = { 'Content-Type': 'application/json' };
     if (includeCsrf) headers['X-CSRF-Token'] = currentCsrfToken;
-    const response = await fetch(`${storefrontBasePath}/api/auth.php?action=${action}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body || {})
-    });
-    const result = await response.json();
-    return { ok: response.ok, status: response.status, result };
+    try {
+      const response = await fetch(`${storefrontBasePath}/api/auth.php?action=${action}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body || {})
+      });
+      const result = await response.json();
+      return { ok: response.ok, status: response.status, result };
+    } catch (error) {
+      console.error('Auth request failed:', error);
+      throw new Error('No fue posible conectar con el servicio. Inténtalo nuevamente.');
+    }
   }
 
   function renderAccountView() {
@@ -702,34 +719,68 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function showLoginTab() {
     loginForm.style.display = 'block';
-    forgotPasswordForm.style.display = 'none';
     registerForm.style.display = 'none';
+    forgotPasswordForm.style.display = 'none';
     tabLoginBtn.className = 'btn btn-primary';
     tabRegisterBtn.className = 'btn btn-secondary';
   }
 
   function showRegisterTab() {
     loginForm.style.display = 'none';
-    forgotPasswordForm.style.display = 'none';
     registerForm.style.display = 'block';
+    forgotPasswordForm.style.display = 'none';
     tabLoginBtn.className = 'btn btn-secondary';
     tabRegisterBtn.className = 'btn btn-primary';
   }
 
-  function showForgotPassword() {
-    loginForm.style.display = 'none';
-    forgotPasswordForm.style.display = 'block';
-    registerForm.style.display = 'none';
-  }
-
   tabLoginBtn.addEventListener('click', showLoginTab);
   tabRegisterBtn.addEventListener('click', showRegisterTab);
-  btnForgotPassword.addEventListener('click', showForgotPassword);
-  btnBackToLogin.addEventListener('click', showLoginTab);
+  document.getElementById('btnForgotPassword').addEventListener('click', () => {
+    loginForm.style.display = 'none';
+    registerForm.style.display = 'none';
+    forgotPasswordForm.style.display = 'block';
+    forgotPasswordForm.elements.email.value = loginForm.elements.email.value;
+    forgotPasswordForm.elements.email.focus();
+  });
+  document.getElementById('btnBackToLogin').addEventListener('click', showLoginTab);
+
+  function showAuthFeedback(title, message, redirect = false) {
+    authFeedbackTitle.textContent = title;
+    authFeedbackMessage.textContent = message;
+    redirectAfterFeedback = redirect;
+    authFeedback.showModal();
+  }
+
+  document.getElementById('authFeedbackAccept').addEventListener('click', () => {
+    authFeedback.close();
+    if (redirectAfterFeedback) location.assign(`${storefrontBasePath}/`);
+  });
+  authFeedback.addEventListener('cancel', event => {
+    if (redirectAfterFeedback) event.preventDefault();
+  });
+
+  function authError(result, fallback) {
+    const messages = {
+      invalid_credentials_or_unverified_email: 'Credenciales incorrectas o correo aún no verificado.',
+      invalid_registration: 'Revisa tus datos y utiliza una contraseña de al menos 12 caracteres.',
+      registration_failed: 'No pudimos crear tu cuenta. Es posible que el correo ya esté registrado.',
+      registration_unavailable: 'El servicio de registro no está disponible. Inténtalo más tarde.',
+      invalid_or_expired_token: 'El enlace no es válido o ha vencido. Solicita uno nuevo.',
+      invalid_reset_request: 'Revisa el enlace y la contraseña (mínimo 12 caracteres).',
+      invalid_email: 'Ingresa un correo válido.',
+      service_unavailable: 'El servicio no está disponible. Inténtalo más tarde.',
+      too_many_attempts: 'Demasiados intentos. Espera 15 minutos e inténtalo nuevamente.'
+    };
+    return messages[result.error] || fallback;
+  }
 
   accountToggleBtn.addEventListener('click', async () => {
     accountModal.classList.add('open');
-    await refreshSession();
+    try {
+      await refreshSession();
+    } catch (error) {
+      showAuthFeedback('No se pudo consultar la cuenta', error.message);
+    }
   });
 
   btnCloseAccountModal.addEventListener('click', () => {
@@ -746,15 +797,23 @@ document.addEventListener('DOMContentLoaded', () => {
         email: formData.get('email'),
         password: formData.get('password')
       });
-      if (!ok) throw new Error(result.message || result.error || 'No se pudo iniciar sesión.');
+      if (!ok) throw new Error(authError(result, 'No se pudo iniciar sesión.'));
       currentUser = result.user;
       currentCsrfToken = result.csrf_token || '';
       loginMessage.textContent = '';
       loginForm.reset();
       renderAccountView();
+      accountModal.classList.remove('open');
+      closeCart();
+      const homeUrl = new URL(window.location.href);
+      homeUrl.searchParams.delete('abrir_cuenta');
+      homeUrl.hash = '';
+      window.history.replaceState(window.history.state, '', homeUrl);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast('Sesión iniciada correctamente');
     } catch (error) {
-      loginMessage.textContent = error.message;
+      loginMessage.textContent = '';
+      showAuthFeedback('No se pudo iniciar sesión', error.message || 'Error de conexión.');
     } finally {
       btnLogin.disabled = false;
     }
@@ -773,13 +832,56 @@ document.addEventListener('DOMContentLoaded', () => {
         email: formData.get('email'),
         password: formData.get('password')
       });
-      if (!ok) throw new Error(result.message || result.error || 'No se pudo crear la cuenta.');
-      registerMessage.textContent = result.message || 'Revisa tu correo para verificar la cuenta.';
+      if (!ok) throw new Error(authError(result, 'No se pudo crear la cuenta.'));
+      registerMessage.textContent = '';
       registerForm.reset();
+      showAuthFeedback('Registro exitoso', result.message, true);
     } catch (error) {
-      registerMessage.textContent = error.message;
+      registerMessage.textContent = '';
+      showAuthFeedback('No se pudo crear la cuenta', error.message || 'Error de conexión.');
     } finally {
       btnRegister.disabled = false;
+    }
+  });
+
+  forgotPasswordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = forgotPasswordForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const { ok, result } = await authRequest('forgot_password', { email: forgotPasswordForm.elements.email.value });
+      if (!ok) throw new Error(authError(result, 'No se pudo procesar la solicitud.'));
+      showLoginTab();
+      showAuthFeedback('Recuperar contraseña', result.message);
+    } catch (error) {
+      showAuthFeedback('No se pudo procesar la solicitud', error.message || 'Error de conexión.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  if (initialResetToken !== null) resetPasswordDialog.showModal();
+  document.getElementById('btnCancelReset').addEventListener('click', () => resetPasswordDialog.close());
+  resetPasswordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = resetPasswordForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const { ok, result } = await authRequest('reset_password', {
+        token: initialResetToken,
+        password: resetPasswordForm.elements.password.value
+      });
+      if (!ok) throw new Error(authError(result, 'No se pudo cambiar la contraseña.'));
+      resetPasswordDialog.close();
+      resetPasswordForm.reset();
+      currentUser = null;
+      currentCsrfToken = '';
+      renderAccountView();
+      showAuthFeedback('Contraseña actualizada', result.message);
+    } catch (error) {
+      showAuthFeedback('No se pudo cambiar la contraseña', error.message || 'Error de conexión.');
+    } finally {
+      button.disabled = false;
     }
   });
 
@@ -805,18 +907,19 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   btnLogout.addEventListener('click', async () => {
+    btnLogout.disabled = true;
     try {
-      await fetch(`${storefrontBasePath}/api/auth.php?action=logout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': currentCsrfToken }
-      });
+      const { ok } = await authRequest('logout', {}, true);
+      if (!ok) throw new Error('No se pudo cerrar la sesión. Inténtalo nuevamente.');
+      currentUser = null;
+      currentCsrfToken = '';
+      renderAccountView();
+      showToast('Sesión cerrada');
     } catch (error) {
-      console.error('Logout failed:', error.message);
+      showAuthFeedback('No se pudo cerrar la sesión', error.message || 'Error de conexión.');
+    } finally {
+      btnLogout.disabled = false;
     }
-    currentUser = null;
-    currentCsrfToken = '';
-    renderAccountView();
-    showToast('Sesión cerrada');
   });
 
   refreshSession().catch(error => console.error('Session check failed:', error.message));
@@ -945,12 +1048,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const dotsContainer = document.getElementById('carouselDots');
     if (!carousel || !track || !prev || !next || !dotsContainer) return;
 
-    const slides = () => [...track.querySelectorAll('.pricing-card')];
+    const slides = () => [...track.querySelectorAll('.pricing-card:not([hidden])')];
     let activeIndex = 0;
 
     const updateDots = () => {
+      const cards = slides();
       dotsContainer.replaceChildren();
-      slides().forEach((_, index) => {
+      prev.disabled = cards.length < 2;
+      next.disabled = cards.length < 2;
+      cards.forEach((_, index) => {
         const dot = document.createElement('button');
         dot.type = 'button';
         dot.className = `carousel-dot${index === activeIndex ? ' active' : ''}`;
@@ -995,5 +1101,5 @@ document.addEventListener('DOMContentLoaded', () => {
     updateDots();
   }
 
-  setupMembershipCarousel();
+  filterMembershipCards(currentMembershipFilter);
 });

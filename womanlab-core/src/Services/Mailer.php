@@ -24,8 +24,10 @@ final class Mailer
     private const INSTAGRAM_URL = 'https://www.instagram.com/womanlab.cl/';
     private const ADDRESS_TEXT = 'Av. Michimalonco 1231, San Pedro de la Paz';
 
-    public function sendVerification(string $email, string $name, string $token): void
+    public function sendVerification(string $email, string $name, string $token, ?string $traceId = null): void
     {
+        $traceId ??= bin2hex(random_bytes(8));
+        $this->logConfiguration($traceId, 'verification');
         $baseUrl = $this->baseUrl();
         $url = $baseUrl . '/api/auth.php?action=verify&token=' . rawurlencode($token);
         $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -48,8 +50,27 @@ final class Mailer
             $email,
             'Verifica tu correo | Woman Lab',
             "Hola {$name}, confirma tu correo para activar tu cuenta: {$url}",
-            $this->layout('Confirma tu cuenta', 'Bienvenida a Woman Lab', $body)
+            $this->layout('Confirma tu cuenta', 'Bienvenida a Woman Lab', $body),
+            $traceId,
+            'verification'
         );
+    }
+
+    public function sendPasswordReset(string $email, string $name, string $token, ?string $traceId = null): void
+    {
+        $traceId ??= bin2hex(random_bytes(8));
+        $this->logConfiguration($traceId, 'password_reset');
+        $url = $this->baseUrl() . '/#reset_token=' . rawurlencode($token);
+        $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $safeUrl = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $body = '<p>Hola ' . $safeName . ', recibimos una solicitud para cambiar tu contraseña.</p>'
+            . '<p>El enlace vence en una hora. Si no solicitaste este cambio, ignora este correo.</p>'
+            . $this->button('Cambiar contraseña', $url)
+            . '<p>También puedes copiar este enlace: <a href="' . $safeUrl . '">' . $safeUrl . '</a></p>';
+        $this->send($email, 'Recupera tu contraseña | Woman Lab',
+            "Hola {$name}, cambia tu contraseña usando este enlace, válido durante una hora: {$url}",
+            $this->layout('Recupera tu contraseña', 'Seguridad de tu cuenta', $body),
+            $traceId, 'password_reset');
     }
 
     /**
@@ -57,6 +78,8 @@ final class Mailer
      */
     public function sendPurchaseConfirmation(string $email, string $name, string $orderCode, array $items, int $total): void
     {
+        $traceId = bin2hex(random_bytes(8));
+        $this->logConfiguration($traceId, 'purchase');
         $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $safeCode = htmlspecialchars($orderCode, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
@@ -94,47 +117,99 @@ final class Mailer
             $email,
             'Confirmación de compra ' . $orderCode . ' | Woman Lab',
             $text,
-            $this->layout('¡Tu pago fue aprobado!', 'Compra confirmada', $body)
+            $this->layout('¡Tu pago fue aprobado!', 'Compra confirmada', $body),
+            $traceId,
+            'purchase'
         );
     }
 
-    public function sendPasswordReset(string $email, string $name, string $token): void
-    {
-        $baseUrl = $this->baseUrl();
-        $url = $baseUrl . '/reset_password.php?token=' . rawurlencode($token);
-        $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $safeUrl = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
-
-        $body = '<p style="margin:0 0 1.25rem;">Hola <strong style="color:' . self::COLOR_TEXT . ';">' . $safeName . '</strong>, recibimos una solicitud para restablecer la contraseña de tu cuenta.</p>'
-            . '<p style="margin:0 0 1.5rem;">Usa el siguiente enlace dentro de la próxima hora:</p>'
-            . '<div style="margin:1.75rem 0;">' . $this->button('Restablecer contraseña', $url) . '</div>'
-            . '<p style="margin:0 0 1rem; font-size:0.85rem; color:' . self::COLOR_MUTED . ';">Si no solicitaste este cambio, puedes ignorar este correo. El enlace caduca en una hora.</p>'
-            . '<p style="margin:0; font-size:0.85rem; color:' . self::COLOR_MUTED . ';">Si el botón no funciona, copia y pega este enlace en tu navegador:<br>'
-            . '<a href="' . $safeUrl . '" style="color:' . self::COLOR_PRIMARY . ';">' . $safeUrl . '</a></p>';
-
-        $this->send(
-            $email,
-            'Restablece tu contraseña | Woman Lab',
-            "Hola {$name}, restablece tu contraseña desde este enlace válido por una hora: {$url}",
-            $this->layout('Restablecer contraseña', 'Recuperación de cuenta', $body)
-        );
-    }
-
-    private function send(string $email, string $subject, string $text, string $html): void
+    private function send(string $email, string $subject, string $text, string $html, string $traceId, string $purpose): void
     {
         $from = $_ENV['MAIL_FROM'] ?? '';
-        if ($from === '') {
+        if (!is_string($from) || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('El envío de correo no está configurado.');
         }
 
         $boundary = 'womanlab_' . bin2hex(random_bytes(16));
-        $body = "--{$boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n{$text}\r\n"
-            . "--{$boundary}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n{$html}\r\n"
+        $body = "--{$boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($text), 76, "\r\n")
+            . "--{$boundary}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($html), 76, "\r\n")
             . "--{$boundary}--";
         $headers = "From: {$from}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"{$boundary}\"";
+        $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+        $transport = $_ENV['MAIL_TRANSPORT'] ?? 'mail';
+        if ($transport === 'smtp') {
+            $this->sendSmtp($email, $from, $encodedSubject, $headers, $body, $traceId, $purpose);
+            return;
+        }
+        if ($transport !== 'mail') {
+            error_log("[mail trace={$traceId} type={$purpose}] event=configuration_invalid field=transport");
+            throw new RuntimeException('El envío de correo no está configurado.');
+        }
 
-        if (!mail($email, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers)) {
+        error_log("[mail trace={$traceId} type={$purpose}] transport=php_mail event=send_attempt");
+        if (!mail($email, $encodedSubject, $body, $headers)) {
+            error_log("[mail trace={$traceId} type={$purpose}] event=transport_rejected");
             throw new RuntimeException('No fue posible enviar el correo.');
+        }
+        error_log("[mail trace={$traceId} type={$purpose}] event=transport_accepted delivery=unconfirmed");
+    }
+
+    private function sendSmtp(string $email, string $from, string $subject, string $headers, string $body, string $traceId, string $purpose): void
+    {
+        $host = $_ENV['MAIL_SMTP_HOST'] ?? '';
+        $port = $_ENV['MAIL_SMTP_PORT'] ?? '';
+        $username = $_ENV['MAIL_SMTP_USERNAME'] ?? '';
+        $password = $_ENV['MAIL_SMTP_PASSWORD'] ?? '';
+        if (!is_string($host) || strlen($host) > 253 || !preg_match('/^(?=.{1,253}$)[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?$/D', $host)
+            || !is_string($port) || !ctype_digit($port) || (int) $port < 1 || (int) $port > 65535
+            || !is_string($username) || $username === '' || !is_string($password) || $password === ''
+            || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=configuration_invalid");
+            throw new RuntimeException('El envío de correo no está configurado.');
+        }
+
+        $curl = curl_init('smtps://' . $host . ':' . $port);
+        if ($curl === false) {
+            error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=initialization_failed");
+            throw new RuntimeException('No fue posible iniciar el envío de correo.');
+        }
+        $message = "To: {$email}\r\nSubject: {$subject}\r\n{$headers}\r\n\r\n{$body}\r\n";
+        $offset = 0;
+        try {
+            $options = [
+                CURLOPT_USERNAME => $username,
+                CURLOPT_PASSWORD => $password,
+                CURLOPT_MAIL_FROM => '<' . $from . '>',
+                CURLOPT_MAIL_RCPT => ['<' . $email . '>'],
+                CURLOPT_UPLOAD => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_TIMEOUT => 30,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_READFUNCTION => static function ($handle, $stream, int $length) use ($message, &$offset): string {
+                    $chunk = substr($message, $offset, $length);
+                    $offset += strlen($chunk);
+                    return $chunk;
+                },
+            ];
+            if (!curl_setopt_array($curl, $options)) {
+                error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=initialization_failed");
+                throw new RuntimeException('No fue posible iniciar el envío de correo.');
+            }
+            error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=send_attempt");
+            $result = curl_exec($curl);
+            $error = curl_errno($curl);
+            $responseCode = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+            if ($result === false) {
+                error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=transport_rejected curl_code={$error} smtp_code={$responseCode}");
+                throw new RuntimeException('No fue posible enviar el correo.');
+            }
+            error_log("[mail trace={$traceId} type={$purpose}] transport=smtp event=transport_accepted smtp_code={$responseCode} delivery=unconfirmed");
+        } finally {
+            curl_close($curl);
         }
     }
 
@@ -216,10 +291,40 @@ final class Mailer
     private function baseUrl(): string
     {
         $baseUrl = rtrim($_ENV['APP_URL'] ?? '', '/');
-        if ($baseUrl === '' || ($_ENV['MAIL_FROM'] ?? '') === '') {
+        [$urlStatus, $fromStatus] = $this->configurationStatus();
+        if ($urlStatus !== 'valid' || $fromStatus !== 'valid') {
             throw new RuntimeException('El envío de correo no está configurado.');
         }
 
         return $baseUrl;
+    }
+
+    private function logConfiguration(string $traceId, string $purpose): void
+    {
+        [$urlStatus, $fromStatus] = $this->configurationStatus();
+        $transport = $_ENV['MAIL_TRANSPORT'] ?? 'mail';
+        $safeTransport = in_array($transport, ['mail', 'smtp'], true) ? $transport : 'invalid';
+        $sendmailConfigured = (string) ini_get('sendmail_path') !== '' ? 'yes' : 'no';
+        error_log("[mail trace={$traceId} type={$purpose}] event=configuration app_url={$urlStatus} mail_from={$fromStatus} transport={$safeTransport} sendmail_path_configured={$sendmailConfigured} sapi=" . PHP_SAPI);
+        if ($safeTransport === 'smtp') {
+            $fields = [];
+            foreach (['HOST', 'PORT', 'USERNAME', 'PASSWORD'] as $field) {
+                $fields[] = strtolower($field) . '=' . (empty($_ENV['MAIL_SMTP_' . $field]) ? 'missing' : 'configured');
+            }
+            error_log("[mail trace={$traceId} type={$purpose}] event=smtp_configuration " . implode(' ', $fields));
+        }
+    }
+
+    private function configurationStatus(): array
+    {
+        $baseUrl = rtrim($_ENV['APP_URL'] ?? '', '/');
+        $parts = parse_url($baseUrl);
+        $validUrl = is_array($parts) && in_array($parts['scheme'] ?? '', ['https', 'http'], true)
+            && !empty($parts['host']) && !isset($parts['query']) && !isset($parts['fragment']);
+        $from = $_ENV['MAIL_FROM'] ?? '';
+        return [
+            $baseUrl === '' ? 'missing' : ($validUrl ? 'valid' : 'invalid'),
+            $from === '' ? 'missing' : (filter_var($from, FILTER_VALIDATE_EMAIL) ? 'valid' : 'invalid'),
+        ];
     }
 }

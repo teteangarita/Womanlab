@@ -8,3 +8,5 @@ node_modules/
 womanlab-core/logs/
 /vendor/
 /.phpunit.cache/
+/cwo120169_Womanlab_pro.sql
+/php_errors.log

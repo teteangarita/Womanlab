@@ -664,6 +664,10 @@ h1, h2, h3, h4, h5, h6 {
   scroll-snap-align: start;
 }
 
+.pricing-carousel .pricing-card[hidden] {
+  display: none;
+}
+
 .carousel-controls {
   display: flex;
   justify-content: center;
@@ -1661,6 +1665,18 @@ h1, h2, h3, h4, h5, h6 {
   padding: 2rem;
   box-shadow: var(--shadow-lg), 0 0 55px rgba(168, 85, 247, 0.25);
   position: relative;
+}
+
+dialog.modal-container {
+  position: fixed;
+  inset: 0;
+  width: min(680px, calc(100% - 3rem));
+  margin: auto;
+  color: var(--text-main);
+}
+
+dialog.modal-container::backdrop {
+  background: rgba(0, 0, 0, 0.88);
 }
 
 .customer-orders-section {

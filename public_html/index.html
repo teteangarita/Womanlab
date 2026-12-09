@@ -10,7 +10,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Woman Lab | Entrenamiento Femenino, Membresías & Servicios</title>
   <meta name="description" content="Centro de entrenamiento femenino y salud integral Woman Lab en Av. Michimalonco 1231, San Pedro de la Paz. Conoce nuestros planes, consulta nutricionista y kinesióloga, y encuentra bebidas para entrenar.">
-  <link rel="stylesheet" href="css/index.css?v=20261204-1">
+  <link rel="stylesheet" href="css/index.css?v=20261208-2">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -150,13 +150,17 @@
         <p class="section-subtitle">Entrena a tu ritmo y conoce nuestras promociones especiales de temporada.</p>
       </div>
 
-      <div class="billing-options" role="group" aria-label="Tipos de planes">
-        <button type="button" class="cycle-btn active" data-cycle="monthly" aria-pressed="true">Planes</button>
+      <div class="billing-options" role="group" aria-label="Filtrar planes por duración">
+        <button type="button" class="cycle-btn active" data-cycle="all" aria-pressed="true">Todos</button>
+        <button type="button" class="cycle-btn" data-cycle="monthly" aria-pressed="false">Mensual</button>
+        <button type="button" class="cycle-btn" data-cycle="quarterly" aria-pressed="false">Trimestral</button>
+        <button type="button" class="cycle-btn" data-cycle="semiannual" aria-pressed="false">Semestral</button>
+        <button type="button" class="cycle-btn" data-cycle="annual" aria-pressed="false">Anual</button>
       </div>
 
       <div class="pricing-carousel" id="pricingCarousel" aria-label="Planes de membresía">
         <div class="carousel-track" id="carouselTrack">
-          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-monthly">
+          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-monthly" data-cycle="monthly">
             <div>
               <h3 class="card-plan-title">Membresía Única</h3>
               <p class="card-plan-desc">Acceso a la zona de musculación y cardio, app de rutinas, lockers y duchas.</p>
@@ -174,7 +178,52 @@
             </button>
           </div>
 
-          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-plan-mujer-activa">
+          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-quarterly" data-cycle="quarterly">
+            <div>
+              <h3 class="card-plan-title">Membresía Woman Lab (Trimestral)</h3>
+              <p class="card-plan-desc">Acceso trimestral al gimnasio.</p>
+              <div class="card-price">$105.000 <span>/ trimestre</span></div>
+              <ul class="plan-features">
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> Pase libre zona musculación & cardio</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> App de seguimiento de rutinas</li>
+              </ul>
+            </div>
+            <button class="btn btn-primary btn-add-plan" data-id="plan-membership-quarterly" data-name="Membresía Woman Lab (Trimestral)" data-price="105000" style="width: 100%;">
+              Agregar membresía al carrito
+            </button>
+          </div>
+
+          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-semiannual" data-cycle="semiannual">
+            <div>
+              <h3 class="card-plan-title">Membresía Woman Lab (Semestral)</h3>
+              <p class="card-plan-desc">Acceso semestral al gimnasio.</p>
+              <div class="card-price">$192.000 <span>/ semestre</span></div>
+              <ul class="plan-features">
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> Pase libre zona musculación & cardio</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> App de seguimiento de rutinas</li>
+              </ul>
+            </div>
+            <button class="btn btn-primary btn-add-plan" data-id="plan-membership-semiannual" data-name="Membresía Woman Lab (Semestral)" data-price="192000" style="width: 100%;">
+              Agregar membresía al carrito
+            </button>
+          </div>
+
+          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-annual" data-cycle="annual">
+            <div>
+              <h3 class="card-plan-title">Membresía Woman Lab (Anual)</h3>
+              <p class="card-plan-desc">Acceso anual al gimnasio.</p>
+              <div class="card-price">$336.000 <span>/ año</span></div>
+              <ul class="plan-features">
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> Pase libre zona musculación & cardio</li>
+                <li class="plan-feature-item"><span class="check-icon"><i class="fa-solid fa-check"></i></span> App de seguimiento de rutinas</li>
+              </ul>
+            </div>
+            <button class="btn btn-primary btn-add-plan" data-id="plan-membership-annual" data-name="Membresía Woman Lab (Anual)" data-price="336000" style="width: 100%;">
+              Agregar membresía al carrito
+            </button>
+          </div>
+
+          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-plan-mujer-activa" data-cycle="monthly">
             <div>
               <h3 class="card-plan-title">Mujer Activa 50+</h3>
               <p class="card-plan-desc">Una mensualidad especial para mujeres desde los 50 años.</p>
@@ -189,7 +238,7 @@
             </a>
           </div>
 
-          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-plan-amigas">
+          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-plan-amigas" data-cycle="monthly">
             <div>
               <h3 class="card-plan-title">Plan Amigas</h3>
               <p class="card-plan-desc">Entrena junto a tu amiga y obtengan un precio especial.</p>
@@ -204,7 +253,7 @@
             </a>
           </div>
 
-          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-promo-mama-hija">
+          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-promo-mama-hija" data-cycle="monthly">
             <div>
               <span class="popular-badge">Promoción de diciembre</span>
               <h3 class="card-plan-title">¡Mamá e hija, entrenen juntas!</h3>
@@ -221,7 +270,7 @@
             </a>
           </div>
 
-          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-promo-inauguracion">
+          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-promo-inauguracion" data-cycle="monthly">
             <div>
               <span class="popular-badge">10 de diciembre</span>
               <h3 class="card-plan-title">Inauguración + Salón Elite</h3>
@@ -720,28 +769,19 @@
             <input id="loginPassword" name="password" type="password" class="form-control" autocomplete="current-password" maxlength="200" required>
           </div>
           <p id="loginMessage" role="status" aria-live="polite" style="color: var(--text-muted); min-height: 1.5rem;"></p>
-          <div style="text-align: right; margin: -0.25rem 0 1rem;">
-            <button type="button" id="btnForgotPassword" style="border: 0; background: none; color: var(--primary); padding: 0; cursor: pointer; text-decoration: underline;">
-              ¿Olvidaste tu contraseña?
-            </button>
-          </div>
           <button type="submit" class="btn btn-primary" id="btnLogin" style="width: 100%; justify-content: center;">
             Ingresar <i class="fa-solid fa-arrow-right"></i>
           </button>
+          <button type="button" class="btn btn-secondary" id="btnForgotPassword" style="width: 100%; justify-content: center; margin-top: 0.75rem;">¿Olvidaste tu contraseña?</button>
         </form>
 
         <form id="forgotPasswordForm" style="display: none;">
-          <button type="button" id="btnBackToLogin" class="btn btn-secondary" style="margin-bottom: 1rem;">
-            <i class="fa-solid fa-arrow-left"></i> Volver a iniciar sesión
-          </button>
           <div class="form-group">
-            <label class="form-label" for="forgotPasswordEmail">Correo electrónico</label>
-            <input id="forgotPasswordEmail" name="email" type="email" class="form-control" autocomplete="email" maxlength="190" required>
+            <label class="form-label" for="forgotEmail">Correo electrónico</label>
+            <input id="forgotEmail" name="email" type="email" class="form-control" autocomplete="email" maxlength="190" required>
           </div>
-          <p id="forgotPasswordMessage" role="status" aria-live="polite" style="color: var(--text-muted); min-height: 1.5rem;"></p>
-          <button type="submit" class="btn btn-primary" id="btnForgotPasswordSubmit" style="width: 100%; justify-content: center;">
-            Enviar instrucciones <i class="fa-solid fa-envelope"></i>
-          </button>
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Enviar enlace</button>
+          <button type="button" class="btn btn-secondary" id="btnBackToLogin" style="width: 100%; justify-content: center; margin-top: 0.75rem;">Volver a iniciar sesión</button>
         </form>
 
         <form id="registerForm" style="display: none;">
@@ -800,12 +840,30 @@
     </div>
   </div>
 
+  <dialog id="authFeedback" class="modal-container" aria-labelledby="authFeedbackTitle" aria-describedby="authFeedbackMessage">
+    <h3 id="authFeedbackTitle"></h3>
+    <p id="authFeedbackMessage" style="margin: 1rem 0;"></p>
+    <button type="button" id="authFeedbackAccept" class="btn btn-primary">Aceptar</button>
+  </dialog>
+
+  <dialog id="resetPasswordDialog" class="modal-container" aria-labelledby="resetPasswordTitle">
+    <h3 id="resetPasswordTitle">Cambiar contraseña</h3>
+    <form id="resetPasswordForm">
+      <div class="form-group">
+        <label class="form-label" for="resetPassword">Nueva contraseña (mínimo 12 caracteres)</label>
+        <input id="resetPassword" name="password" type="password" class="form-control" autocomplete="new-password" minlength="12" maxlength="200" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar contraseña</button>
+      <button type="button" id="btnCancelReset" class="btn btn-secondary">Cancelar</button>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast">
     <i class="fa-solid fa-circle-check" style="color: var(--primary); font-size: 1.2rem;"></i>
     <span id="toastMsg">Producto agregado al carrito</span>
   </div>
 
 
-  <script src="js/app.js?v=20261202-3"></script>
+  <script src="js/app.js?v=20261208-4"></script>
 </body>
 </html>
