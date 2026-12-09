@@ -35,6 +35,12 @@ final class AuthController
         if ($action === 'me') {
             ApiResponse::json(['user' => self::sessionUser($db), 'csrf_token' => self::csrfToken()]);
         }
+        if ($action === 'forgot-password') {
+            self::forgotPassword($db, $payload);
+        }
+        if ($action === 'reset-password') {
+            self::resetPassword($db, $payload);
+        }
         ApiResponse::fail('not_found', 404);
     }
 
@@ -168,5 +174,91 @@ final class AuthController
     {
         $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
         return $_SESSION['csrf_token'];
+    }
+
+    private static function forgotPassword(PDO $db, array $payload): never
+    {
+        $email = strtolower(trim((string) ($payload['email'] ?? '')));
+        $message = 'Si existe una cuenta asociada a ese correo, recibirás instrucciones para restablecer la contraseña.';
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+            ApiResponse::json(['message' => $message]);
+        }
+
+        try {
+            $db->prepare('DELETE FROM password_resets WHERE expires_at <= NOW()')->execute();
+            $query = $db->prepare('SELECT id, nombre, activo FROM usuarios WHERE email = ? LIMIT 1');
+            $query->execute([$email]);
+            $user = $query->fetch();
+
+            if ($user && (int) $user['activo']) {
+                $reset = TokenService::createVerificationToken();
+                $db->beginTransaction();
+                $db->prepare('DELETE FROM password_resets WHERE user_id = ?')->execute([(int) $user['id']]);
+                $insert = $db->prepare(
+                    'INSERT INTO password_resets (user_id, token_hash, expires_at)
+                     VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))'
+                );
+                $insert->execute([(int) $user['id'], $reset['hash']]);
+                (new Mailer())->sendPasswordReset($email, (string) $user['nombre'], $reset['token']);
+                $db->commit();
+            }
+        } catch (Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('Password reset request failed: ' . $error->getMessage());
+        }
+
+        ApiResponse::json(['message' => $message]);
+    }
+
+    private static function resetPassword(PDO $db, array $payload): never
+    {
+        $token = (string) ($payload['token'] ?? '');
+        $password = (string) ($payload['password'] ?? '');
+        $confirmation = (string) ($payload['password_confirmation'] ?? '');
+
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)
+            || strlen($password) < 12
+            || strlen($password) > 200
+            || !hash_equals($password, $confirmation)) {
+            ApiResponse::fail('invalid_reset_request', 422);
+        }
+
+        $tokenHash = hash('sha256', $token);
+        $query = $db->prepare(
+            'SELECT pr.id AS reset_id, pr.user_id, pr.token_hash
+             FROM password_resets pr
+             INNER JOIN usuarios u ON u.id = pr.user_id
+             WHERE pr.token_hash = ? AND pr.expires_at > NOW() AND u.activo = 1
+             LIMIT 1'
+        );
+        $query->execute([$tokenHash]);
+        $reset = $query->fetch();
+
+        if (!$reset || !TokenService::verify($token, (string) $reset['token_hash'])) {
+            ApiResponse::fail('invalid_or_expired_token', 400);
+        }
+
+        $db->beginTransaction();
+        try {
+            $update = $db->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ? AND activo = 1');
+            $update->execute([password_hash($password, PASSWORD_DEFAULT), (int) $reset['user_id']]);
+            if ($update->rowCount() !== 1) {
+                throw new \RuntimeException('No fue posible actualizar la contraseña.');
+            }
+            $db->prepare('DELETE FROM password_resets WHERE user_id = ?')->execute([(int) $reset['user_id']]);
+            $db->commit();
+        } catch (Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('Password reset failed: ' . $error->getMessage());
+            ApiResponse::fail('reset_failed', 500);
+        }
+
+        unset($_SESSION['user'], $_SESSION['csrf_token']);
+        ApiResponse::json(['message' => 'Contraseña restablecida correctamente. Ya puedes iniciar sesión.']);
     }
 }

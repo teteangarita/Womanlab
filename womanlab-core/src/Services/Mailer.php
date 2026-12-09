@@ -98,6 +98,28 @@ final class Mailer
         );
     }
 
+    public function sendPasswordReset(string $email, string $name, string $token): void
+    {
+        $baseUrl = $this->baseUrl();
+        $url = $baseUrl . '/reset_password.php?token=' . rawurlencode($token);
+        $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $safeUrl = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+
+        $body = '<p style="margin:0 0 1.25rem;">Hola <strong style="color:' . self::COLOR_TEXT . ';">' . $safeName . '</strong>, recibimos una solicitud para restablecer la contraseña de tu cuenta.</p>'
+            . '<p style="margin:0 0 1.5rem;">Usa el siguiente enlace dentro de la próxima hora:</p>'
+            . '<div style="margin:1.75rem 0;">' . $this->button('Restablecer contraseña', $url) . '</div>'
+            . '<p style="margin:0 0 1rem; font-size:0.85rem; color:' . self::COLOR_MUTED . ';">Si no solicitaste este cambio, puedes ignorar este correo. El enlace caduca en una hora.</p>'
+            . '<p style="margin:0; font-size:0.85rem; color:' . self::COLOR_MUTED . ';">Si el botón no funciona, copia y pega este enlace en tu navegador:<br>'
+            . '<a href="' . $safeUrl . '" style="color:' . self::COLOR_PRIMARY . ';">' . $safeUrl . '</a></p>';
+
+        $this->send(
+            $email,
+            'Restablece tu contraseña | Woman Lab',
+            "Hola {$name}, restablece tu contraseña desde este enlace válido por una hora: {$url}",
+            $this->layout('Restablecer contraseña', 'Recuperación de cuenta', $body)
+        );
+    }
+
     private function send(string $email, string $subject, string $text, string $html): void
     {
         $from = $_ENV['MAIL_FROM'] ?? '';

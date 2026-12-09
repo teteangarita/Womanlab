@@ -1,7 +1,7 @@
 const storefrontBasePath = new URL('..', document.currentScript.src).pathname.replace(/\/$/, '');
 
 document.addEventListener('DOMContentLoaded', () => {
-  let cart = [];
+  const cart = [];
   let currentBillingCycle = 'monthly';
 
   const cartToggleBtn = document.getElementById('cartToggleBtn');
@@ -34,15 +34,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabLoginBtn = document.getElementById('tabLoginBtn');
   const tabRegisterBtn = document.getElementById('tabRegisterBtn');
   const loginForm = document.getElementById('loginForm');
+  const forgotPasswordForm = document.getElementById('forgotPasswordForm');
   const registerForm = document.getElementById('registerForm');
   const profileForm = document.getElementById('profileForm');
   const loginMessage = document.getElementById('loginMessage');
+  const forgotPasswordMessage = document.getElementById('forgotPasswordMessage');
   const registerMessage = document.getElementById('registerMessage');
   const profileMessage = document.getElementById('profileMessage');
   const btnLogin = document.getElementById('btnLogin');
   const btnRegister = document.getElementById('btnRegister');
   const btnSaveProfile = document.getElementById('btnSaveProfile');
   const btnLogout = document.getElementById('btnLogout');
+
+  const btnForgotPassword = document.getElementById('btnForgotPassword');
+  const btnBackToLogin = document.getElementById('btnBackToLogin');
+  const btnForgotPasswordSubmit = document.getElementById('btnForgotPasswordSubmit');
 
   let currentUser = null;
   let currentCsrfToken = '';
@@ -166,45 +172,36 @@ document.addEventListener('DOMContentLoaded', () => {
     const sortedEntries = [...entries].sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
     const regularEntries = sortedEntries.filter(entry => !Number(entry.es_promocion));
     const promotionEntries = sortedEntries.filter(entry => Number(entry.es_promocion));
-    const standard = regularEntries.find(entry => entry.product_sku === 'plan-membership-monthly') || regularEntries[0];
-
-    regularEntries.forEach(entry => {
-      const cycle = entry.details?.cycle;
-      const cycleConfig = cycle && membershipPrices[cycle];
-      if (!cycleConfig) return;
-      cycleConfig.term = entry.details.term || cycleConfig.term;
-      const cycleLabel = entry.title.match(/\(([^)]+)\)/)?.[1];
-      if (cycleLabel) cycleConfig.label = cycleLabel;
-      const button = document.querySelector(`.cycle-btn[data-cycle="${cycle}"]`);
-      if (button && cycleLabel) button.textContent = cycleLabel;
-    });
 
     grid.replaceChildren();
 
-    if (standard) {
-      const details = standard.details || {};
+    regularEntries.forEach(entry => {
+      const details = entry.details || {};
       const card = makeElement('article', 'glass-panel glass-panel-hover pricing-card membership-card');
-      card.id = 'slide-plan-monthly';
+      card.id = `slide-${entry.slug || entry.product_sku}`;
+
       const content = makeElement('div');
-      content.append(makeElement('h3', 'card-plan-title', details.display_title || standard.title));
-      content.append(makeElement('p', 'card-plan-desc', standard.description || 'Acceso completo a la membresía Woman Lab.'));
+      content.append(makeElement('h3', 'card-plan-title', details.display_title || entry.title));
+      content.append(makeElement('p', 'card-plan-desc', entry.description || 'Acceso completo a la membresía Woman Lab.'));
 
       const price = makeElement('div', 'card-price');
-      price.id = 'priceStandard';
-      price.append(document.createTextNode(formatCurrency(standard.price || 40000)));
+      price.append(document.createTextNode(formatCurrency(entry.price || 0)));
       price.append(makeElement('span', '', ` / ${details.term || 'mes'}`));
       content.append(price);
 
       const features = makeElement('ul', 'plan-features');
       appendFeatures(features, details.features);
       content.append(features);
-      if (details.note) content.append(makeElement('p', 'card-plan-desc membership-note', details.note));
+
+      if (details.note) {
+        content.append(makeElement('p', 'card-plan-desc membership-note', details.note));
+      }
 
       const button = makeElement('button', 'btn btn-primary btn-add-plan');
       button.type = 'button';
-      button.dataset.id = standard.product_sku || 'plan-membership-monthly';
-      button.dataset.name = standard.title;
-      button.dataset.price = String(standard.price || 40000);
+      button.dataset.id = entry.product_sku;
+      button.dataset.name = entry.title;
+      button.dataset.price = String(entry.price || 0);
       button.style.width = '100%';
       button.textContent = 'Agregar membresía al carrito';
       button.addEventListener('click', () => {
@@ -212,9 +209,10 @@ document.addEventListener('DOMContentLoaded', () => {
         addToCart(button.dataset.id, button.dataset.name, Number(button.dataset.price), 'assets/images/hero_gym.png');
         openCart();
       });
+
       card.append(content, button);
       grid.append(card);
-    }
+    });
 
     if (promotionsGrid) {
       promotionsGrid.replaceChildren();
@@ -255,7 +253,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     setupMembershipCarousel();
-    updateMembershipPrice();
   }
 
   function renderStaff(entries) {
@@ -705,6 +702,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function showLoginTab() {
     loginForm.style.display = 'block';
+    forgotPasswordForm.style.display = 'none';
     registerForm.style.display = 'none';
     tabLoginBtn.className = 'btn btn-primary';
     tabRegisterBtn.className = 'btn btn-secondary';
@@ -712,13 +710,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function showRegisterTab() {
     loginForm.style.display = 'none';
+    forgotPasswordForm.style.display = 'none';
     registerForm.style.display = 'block';
     tabLoginBtn.className = 'btn btn-secondary';
     tabRegisterBtn.className = 'btn btn-primary';
   }
 
+  function showForgotPassword() {
+    loginForm.style.display = 'none';
+    forgotPasswordForm.style.display = 'block';
+    registerForm.style.display = 'none';
+  }
+
   tabLoginBtn.addEventListener('click', showLoginTab);
   tabRegisterBtn.addEventListener('click', showRegisterTab);
+  btnForgotPassword.addEventListener('click', showForgotPassword);
+  btnBackToLogin.addEventListener('click', showLoginTab);
 
   accountToggleBtn.addEventListener('click', async () => {
     accountModal.classList.add('open');
@@ -989,8 +996,4 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   setupMembershipCarousel();
-  const observer = new MutationObserver(() => {
-    updateMembershipPrice();
-  });
-  observer.observe(document.getElementById('carouselTrack'), { childList: true });
 });
