@@ -1025,7 +1025,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (!response.ok || !result.payment_url) {
         const orderInfo = result.codigo_orden ? ` Pedido: ${result.codigo_orden}.` : '';
-        throw new Error((result.message || result.error || 'No se pudo iniciar el pago.') + orderInfo);
+        const paymentError = result.error === 'origin_not_allowed'
+          ? 'No pudimos validar el origen seguro de la compra. Recarga la tienda e inténtalo nuevamente.'
+          : (result.message || result.error || 'No se pudo iniciar el pago.');
+        throw new Error(paymentError + orderInfo);
       }
 
       const paymentUrl = new URL(result.payment_url);
