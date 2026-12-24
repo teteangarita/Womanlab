@@ -430,7 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const container = document.getElementById('footerContact') || document.querySelector('.footer-grid > div:nth-child(2)');
       if (!container) return;
       const paragraph = makeElement('p');
-      const link = makeElement('a', 'footer-link', `${entry.title}: ${entry.description}`);
+      const link = makeElement('a', 'footer-link footer-contact-pill', `${entry.title}: ${entry.description}`);
       link.href = entry.link_url || '#contacto';
       if (entry.link_url) {
         link.target = '_blank';
