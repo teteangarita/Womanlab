@@ -442,15 +442,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.querySelectorAll(selector).forEach(link => {
       link.href = entry.link_url;
+      // Direccion: solo el bloque unico del footer muestra el texto completo;
+      // los demas enlaces a Maps (top-bar, boton "Como llegar") solo actualizan el href.
+      if (entry.slug === 'address' && !link.classList.contains('js-address-text')) return;
       const icon = link.querySelector('i');
       link.replaceChildren();
       if (icon) link.append(icon);
       link.append(document.createTextNode(` ${entry.description || entry.title}`));
     });
-    if (entry.slug === 'address') {
-      const heroAddress = document.querySelector('.hero-img-overlay > div > div:nth-child(2)');
-      if (heroAddress) heroAddress.textContent = entry.description;
-    }
   }
 
   function renderSiteContent(content) {
