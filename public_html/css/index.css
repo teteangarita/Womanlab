@@ -473,7 +473,7 @@ h1, h2, h3, h4, h5, h6 {
   overflow: hidden;
   min-height: 820px;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
   padding: 7rem 0 3rem;
 }
 
@@ -503,15 +503,21 @@ h1, h2, h3, h4, h5, h6 {
   position: relative;
   z-index: 1;
   width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .hero-inner {
+  flex: 1;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 2rem;
-  margin-bottom: 2.5rem;
+  align-items: center;
+}
+
+.hero-bottom-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1.5rem;
 }
 
 .hero-content {
@@ -2328,6 +2334,9 @@ dialog.modal-container::backdrop {
   .hero-inner {
     flex-direction: column;
     align-items: stretch;
+  }
+  .hero-bottom-row {
+    justify-content: stretch;
   }
   .hero-location-card {
     flex-direction: column;
