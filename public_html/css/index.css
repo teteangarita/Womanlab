@@ -563,6 +563,8 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 1.1rem;
   margin-bottom: 1.5rem;
   max-width: 580px;
+  text-align: center;
+  margin-inline: auto;
 }
 
 .hero-cta {
