@@ -429,8 +429,10 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .hero-badge {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   padding: 0.45rem 1.1rem;
   border-radius: var(--radius-full);
@@ -439,7 +441,7 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--secondary);
   font-weight: 700;
   font-size: 0.85rem;
-  margin-bottom: 1.5rem;
+  margin: 0 auto 1.5rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -448,6 +450,8 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 3.4rem;
   line-height: 1.1;
   margin-bottom: 1.25rem;
+  text-align: center;
+  margin-inline: auto;
 }
 
 .gradient-text {
@@ -461,6 +465,8 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 1.1rem;
   margin-bottom: 1.5rem;
   max-width: 580px;
+  text-align: center;
+  margin-inline: auto;
 }
 
 .hero-cta {
