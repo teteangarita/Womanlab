@@ -3,6 +3,21 @@ const initialResetToken = new URLSearchParams(location.hash.slice(1)).get('reset
 if (initialResetToken !== null) history.replaceState(null, '', location.pathname + location.search);
 
 document.addEventListener('DOMContentLoaded', () => {
+  const navToggleBtn = document.getElementById('navToggleBtn');
+  const mainNav = document.getElementById('mainNav');
+  if (navToggleBtn && mainNav) {
+    navToggleBtn.addEventListener('click', () => {
+      const isOpen = mainNav.classList.toggle('is-open');
+      navToggleBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+    mainNav.querySelectorAll('.nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        mainNav.classList.remove('is-open');
+        navToggleBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
   let cart = [];
   let currentMembershipFilter = 'all';
   const membershipCycles = {
@@ -422,9 +437,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const selector = entry.slug === 'address'
       ? 'a[href*="google.com/maps"]'
       : entry.slug === 'whatsapp'
-        ? '.top-link.whatsapp-link, .btn-whatsapp-icon, .footer-link[href^="https://wa.me"]'
+        ? '.btn-whatsapp-icon, .footer-link[href^="https://wa.me"]'
         : entry.slug === 'instagram'
-          ? '.top-link.instagram-link, .footer-link[href^="https://www.instagram.com"], a[href^="https://www.instagram.com"].btn-icon-link'
+          ? '.footer-link[href^="https://www.instagram.com"], a[href^="https://www.instagram.com"].btn-icon-link'
           : null;
     if (!selector) {
       const container = document.getElementById('footerContact') || document.querySelector('.footer-grid > div:nth-child(2)');

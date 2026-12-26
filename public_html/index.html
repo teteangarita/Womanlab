@@ -10,41 +10,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Woman Lab | Entrenamiento Femenino, Membresías & Servicios</title>
   <meta name="description" content="Centro de entrenamiento femenino y salud integral Woman Lab en Av. Michimalonco 1231, San Pedro de la Paz. Conoce nuestros planes, consulta nutricionista y kinesióloga, y encuentra bebidas para entrenar.">
-  <link rel="stylesheet" href="css/index.css?v=20261225-2">
+  <link rel="stylesheet" href="css/index.css?v=20261225-3">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TFC7PCQL"
   height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
-  <div class="top-bar">
-    <div class="container top-bar-content">
-      <div class="top-info">
-        <a href="https://www.google.com/maps/search/?api=1&query=Av.+Michimalonco+1231,+San+Pedro+de+la+Paz" target="_blank" rel="noopener" class="top-link">
-          <i class="fa-solid fa-location-dot" style="color: var(--primary);"></i> Cómo llegar
-        </a>
-      </div>
-      <div class="top-social">
-        <a href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" class="top-link whatsapp-link">
-          <i class="fa-brands fa-whatsapp" style="color: #25d366;"></i>
-        </a>
-        <span class="social-divider">|</span>
-        <a href="https://www.instagram.com/womanlab.cl/" target="_blank" rel="noopener" class="top-link instagram-link">
-          <i class="fa-brands fa-instagram" style="color: #e1306c;"></i>
-        </a>
-      </div>
-    </div>
-  </div>
-
   <header class="header" id="header">
     <div class="container header-nav">
-      <a href="#" class="brand-logo">
+      <a href="#hero" class="brand-logo">
         <img src="assets/images/woman_lab_logo.png" alt="Woman Lab Logo" class="header-logo-img">
         WOMAN <span>LAB</span>
         <span class="brand-badge">Pro</span>
       </a>
 
-      <nav class="main-nav" aria-label="Principal">
+      <nav class="main-nav" id="mainNav" aria-label="Principal">
         <ul class="nav-links">
           <li><a href="#hero" class="nav-link active">Inicio</a></li>
           <li><a href="#membresias" class="nav-link">Membresías</a></li>
@@ -55,25 +36,41 @@
       </nav>
 
       <div class="nav-actions">
-        <div class="nav-social-actions" aria-label="Redes sociales">
-          <a href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" class="btn-icon-link btn-whatsapp-icon" title="Escribir al WhatsApp" aria-label="Escribir al WhatsApp">
-            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
-          </a>
+        <div class="nav-social-actions" aria-label="Redes sociales y cuenta">
           <a href="https://www.instagram.com/womanlab.cl/" target="_blank" rel="noopener" class="btn-icon-link" title="Instagram @womanlab.cl" aria-label="Instagram @womanlab.cl">
             <i class="fa-brands fa-instagram" aria-hidden="true"></i>
           </a>
-        </div>
-        <div class="nav-commerce-actions">
-          <button class="btn-cart" id="accountToggleBtn" aria-label="Mi cuenta">
-            <i class="fa-solid fa-user" aria-hidden="true"></i>
+          <a href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" class="btn-icon-link btn-whatsapp-icon" title="Escribir al WhatsApp" aria-label="Escribir al WhatsApp">
+            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+          </a>
+          <button type="button" class="btn-icon-link" id="accountToggleBtn" aria-label="Mi cuenta">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8.2" r="3.4"></circle>
+              <path d="M4.8 19.5c0-3.8 3.2-6.6 7.2-6.6s7.2 2.8 7.2 6.6"></path>
+            </svg>
           </button>
-          <button class="btn-cart" id="cartToggleBtn" aria-label="Ver Carrito de Compras">
-            <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
+        </div>
+
+        <span class="nav-divider" aria-hidden="true"></span>
+
+        <div class="nav-commerce-actions">
+          <button type="button" class="btn-cart" id="cartToggleBtn" aria-label="Ver carrito de compras">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5.5 8h13l-1.2 11.2a1.6 1.6 0 01-1.6 1.3H8.3a1.6 1.6 0 01-1.6-1.3L5.5 8z"></path>
+              <path d="M9 8V6.2A3 3 0 0112 3.2a3 3 0 013 2.8V8"></path>
+            </svg>
             <span class="cart-count" id="cartCountBadge">0</span>
           </button>
-          <a href="#membresias" class="btn btn-primary" style="display: none; display: md-inline-flex;">Unirme Ahora</a>
+          <a href="https://wa.me/message/ETH2YQ3YBNFMC1" target="_blank" rel="noopener" class="btn btn-whatsapp-pill">
+            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> <span>Contactar por WhatsApp</span>
+          </a>
         </div>
       </div>
+
+      <button type="button" class="nav-toggle" id="navToggleBtn" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="mainNav">
+        <svg class="icon-svg nav-toggle-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5"></path></svg>
+        <svg class="icon-svg nav-toggle-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
     </div>
   </header>
 
@@ -97,19 +94,33 @@
 
         <div class="hero-feature-list">
           <div class="hero-feature-item">
-            <i class="fa-solid fa-dumbbell"></i>
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="9" width="3" height="6" rx="1"></rect>
+              <rect x="19" y="9" width="3" height="6" rx="1"></rect>
+              <rect x="6" y="10.5" width="3" height="3" rx="0.5"></rect>
+              <rect x="15" y="10.5" width="3" height="3" rx="0.5"></rect>
+              <line x1="9" y1="12" x2="15" y2="12"></line>
+            </svg>
             <span>Entrenamiento personalizado</span>
           </div>
           <div class="hero-feature-item">
-            <i class="fa-solid fa-heart"></i>
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20s-7-4.3-9.5-8.5C.8 8 2 4.5 5.5 4c2-.3 3.8.8 4.5 2.2.7-1.4 2.5-2.5 4.5-2.2C18 4.5 19.2 8 17.5 11.5 15 15.7 12 20 12 20z"></path>
+            </svg>
             <span>Acompañamiento profesional</span>
           </div>
           <div class="hero-feature-item">
-            <i class="fa-solid fa-apple-whole"></i>
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 8c-3 0-5 2.2-5 5.5S9 20 12 20s5-3.2 5-6.5S15 8 12 8z"></path>
+              <path d="M12 8c0-1.5.8-2.5 2-3"></path>
+            </svg>
             <span>Asesoría nutricional</span>
           </div>
           <div class="hero-feature-item">
-            <i class="fa-solid fa-spa"></i>
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 19c7-1 11-6 11-13-7 0-11 5-11 13z"></path>
+              <path d="M5 19c3-3 5-6 6-10"></path>
+            </svg>
             <span>Bienestar integral</span>
           </div>
         </div>
@@ -125,7 +136,12 @@
       <div class="hero-bottom-row">
         <div class="hero-location-card">
           <div class="hero-location-info">
-            <span class="hero-location-icon"><i class="fa-solid fa-location-dot"></i></span>
+            <span class="hero-location-icon">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z"></path>
+                <circle cx="12" cy="10" r="2.5"></circle>
+              </svg>
+            </span>
             <div>
               <div style="font-weight: 800; color: #fff; font-size: 0.95rem;">San Pedro de la Paz</div>
               <div style="font-size: 0.8rem; color: var(--text-muted);">Av. Michimalonco 1231</div>
@@ -137,7 +153,12 @@
 
       <div class="hero-stats-bar">
         <div class="hero-stat-item">
-          <i class="fa-solid fa-users"></i>
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="8" r="2.5"></circle>
+            <path d="M4 19c0-3 2.2-5 5-5s5 2 5 5"></path>
+            <circle cx="17" cy="9" r="2"></circle>
+            <path d="M14.5 19c.3-2.2 1.8-4 3.5-4.3"></path>
+          </svg>
           <div>
             <div class="stat-num">2.5k<span>+</span></div>
             <div class="stat-label">Mujeres activas</div>
@@ -145,7 +166,14 @@
         </div>
         <div class="hero-stat-divider"></div>
         <div class="hero-stat-item">
-          <i class="fa-solid fa-trophy"></i>
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 4h10v3a5 5 0 01-10 0V4z"></path>
+            <path d="M7 5H4v1a4 4 0 004 4"></path>
+            <path d="M17 5h3v1a4 4 0 01-4 4"></path>
+            <path d="M12 12v4"></path>
+            <path d="M8 20h8"></path>
+            <path d="M9.5 16h5l.8 4h-6.6l.8-4z"></path>
+          </svg>
           <div>
             <div class="stat-num">100<span>%</span></div>
             <div class="stat-label">Compromiso contigo</div>
@@ -153,7 +181,9 @@
         </div>
         <div class="hero-stat-divider"></div>
         <div class="hero-stat-item">
-          <i class="fa-solid fa-star"></i>
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7L2 9.2l7.1-.6L12 2z"></path>
+          </svg>
           <div>
             <div class="stat-num">2</div>
             <div class="stat-label">Centros de bienestar</div>
