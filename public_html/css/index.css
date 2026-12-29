@@ -561,6 +561,9 @@ h1, h2, h3, h4, h5, h6 {
   margin-bottom: 1.25rem;
   text-align: center;
   margin-inline: auto;
+  max-width: none;
+  width: max-content;
+  white-space: nowrap;
 }
 
 .gradient-text {
@@ -2352,6 +2355,11 @@ dialog.modal-container::backdrop {
   }
   .hero-inner {
     align-items: flex-start;
+  }
+  .hero-title {
+    max-width: 100%;
+    width: auto;
+    white-space: normal;
   }
   .hero-stats-bar {
     justify-content: center;
