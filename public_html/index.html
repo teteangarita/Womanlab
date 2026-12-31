@@ -205,17 +205,22 @@
         <p class="section-subtitle">Entrena a tu ritmo y conoce nuestras promociones especiales de temporada.</p>
       </div>
 
-      <div class="billing-options" role="group" aria-label="Filtrar planes por duración">
-        <button type="button" class="cycle-btn active" data-cycle="all" aria-pressed="true">Todos</button>
-        <button type="button" class="cycle-btn" data-cycle="monthly" aria-pressed="false">Mensual</button>
-        <button type="button" class="cycle-btn" data-cycle="quarterly" aria-pressed="false">Trimestral</button>
-        <button type="button" class="cycle-btn" data-cycle="semiannual" aria-pressed="false">Semestral</button>
-        <button type="button" class="cycle-btn" data-cycle="annual" aria-pressed="false">Anual</button>
-      </div>
+      <section class="plans-block" aria-labelledby="plans-heading">
+        <div class="service-group-heading">
+          <h3 id="plans-heading">Planes</h3>
+          <p>Ordenados desde el valor mensual más accesible hasta el más completo.</p>
+        </div>
 
-      <div class="pricing-carousel" id="pricingCarousel" aria-label="Planes de membresía">
-        <div class="carousel-track" id="carouselTrack">
-          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-monthly" data-cycle="monthly">
+        <div class="billing-options" role="group" aria-label="Filtrar planes por duración">
+          <button type="button" class="cycle-btn active" data-cycle="all" aria-pressed="true">Todos</button>
+          <button type="button" class="cycle-btn" data-cycle="monthly" aria-pressed="false">Mensual</button>
+          <button type="button" class="cycle-btn" data-cycle="quarterly" aria-pressed="false">Trimestral</button>
+          <button type="button" class="cycle-btn" data-cycle="semiannual" aria-pressed="false">Semestral</button>
+          <button type="button" class="cycle-btn" data-cycle="annual" aria-pressed="false">Anual</button>
+        </div>
+
+        <div class="pricing-grid" id="plans-grid" data-sort="asc">
+          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-monthly" data-cycle="monthly" data-price="40000">
             <div>
               <h3 class="card-plan-title">Membresía Única</h3>
               <p class="card-plan-desc">Acceso a la zona de musculación y cardio, app de rutinas, lockers y duchas.</p>
@@ -233,7 +238,7 @@
             </button>
           </div>
 
-          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-quarterly" data-cycle="quarterly">
+          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-quarterly" data-cycle="quarterly" data-price="105000">
             <div>
               <h3 class="card-plan-title">Membresía Woman Lab (Trimestral)</h3>
               <p class="card-plan-desc">Acceso trimestral al gimnasio.</p>
@@ -248,7 +253,7 @@
             </button>
           </div>
 
-          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-semiannual" data-cycle="semiannual">
+          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-semiannual" data-cycle="semiannual" data-price="192000">
             <div>
               <h3 class="card-plan-title">Membresía Woman Lab (Semestral)</h3>
               <p class="card-plan-desc">Acceso semestral al gimnasio.</p>
@@ -263,7 +268,7 @@
             </button>
           </div>
 
-          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-annual" data-cycle="annual">
+          <div class="glass-panel glass-panel-hover pricing-card membership-card" id="slide-plan-annual" data-cycle="annual" data-price="336000">
             <div>
               <h3 class="card-plan-title">Membresía Woman Lab (Anual)</h3>
               <p class="card-plan-desc">Acceso anual al gimnasio.</p>
@@ -277,8 +282,17 @@
               Agregar membresía al carrito
             </button>
           </div>
+        </div>
+      </section>
 
-          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-promo-mama-hija" data-cycle="monthly">
+      <section class="promotions-section" aria-labelledby="promotions-heading">
+        <div class="service-group-heading promotions-heading">
+          <h3 id="promotions-heading">Promociones</h3>
+          <p>Ofertas por tiempo limitado o convenios especiales.</p>
+        </div>
+
+        <div class="pricing-grid promotions-grid" id="promotionsGrid">
+          <div class="glass-panel glass-panel-hover pricing-card promotion-card" id="slide-promo-mama-hija">
             <div>
               <span class="popular-badge">Promoción de diciembre</span>
               <h3 class="card-plan-title">¡Mamá e hija, entrenen juntas!</h3>
@@ -295,7 +309,7 @@
             </a>
           </div>
 
-          <div class="glass-panel glass-panel-hover pricing-card special-plan-card" id="slide-promo-inauguracion" data-cycle="monthly">
+          <div class="glass-panel glass-panel-hover pricing-card promotion-card" id="slide-promo-inauguracion">
             <div>
               <span class="popular-badge">10 de diciembre</span>
               <h3 class="card-plan-title">Inauguración + Salón Elite</h3>
@@ -313,35 +327,16 @@
           </div>
         </div>
 
-        <div class="carousel-controls" id="carouselControls">
-          <button type="button" class="carousel-control prev" id="prevSlideBtn" aria-label="Slide anterior">
-            <i class="fa-solid fa-chevron-left"></i>
-          </button>
-          <button type="button" class="carousel-control next" id="nextSlideBtn" aria-label="Siguiente slide">
-            <i class="fa-solid fa-chevron-right"></i>
-          </button>
-        </div>
-
-        <div class="carousel-dots" id="carouselDots" aria-label="Indicadores de slide">
-          <button type="button" class="carousel-dot active" aria-current="true" aria-label="Slide 1" data-slide="0"></button>
-          <button type="button" class="carousel-dot" aria-label="Slide 2" data-slide="1"></button>
-          <button type="button" class="carousel-dot" aria-label="Slide 3" data-slide="2"></button>
-          <button type="button" class="carousel-dot" aria-label="Slide 4" data-slide="3"></button>
-          <button type="button" class="carousel-dot" aria-label="Slide 5" data-slide="4"></button>
-        </div>
-      </div>
-
-      <div class="promotions-section" aria-labelledby="promotionsTitle">
-        <div class="section-title-wrap promotions-heading">
-          <span class="section-tag">Ofertas especiales</span>
-          <h3 class="section-title" id="promotionsTitle">Promociones</h3>
-        </div>
-        <div class="pricing-grid promotions-grid" id="promotionsGrid"></div>
-      </div>
-
-      <div class="promo-terms">
-        <p class="promo-payment-note">Promociones: efectivo o transferencia. Pago con débito o crédito: valor más IVA.</p>
-      </div>
+        <aside class="promo-terms" aria-label="Condiciones de promociones">
+          <div>
+            <strong>Condiciones</strong>
+            <p>Promociones válidas hasta agotar cupos o durante el periodo indicado en cada oferta.</p>
+          </div>
+          <div class="promo-payment-note">
+            <p>Promociones: efectivo o transferencia. Pago con débito o crédito: valor más IVA.</p>
+          </div>
+        </aside>
+      </section>
     </div>
   </section>
 

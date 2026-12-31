@@ -63,7 +63,12 @@ document.addEventListener('DOMContentLoaded', () => {
       cache: 'no-store'
     });
     const data = await response.json();
-    if (!response.ok || data.user?.rol !== 'admin') throw new Error('La sesión administrativa expiró.');
+    if (!response.ok || data.user?.rol !== 'admin') {
+      const error = new Error('La sesión administrativa expiró.');
+      error.code = 'session_expired';
+      error.status = 401;
+      throw error;
+    }
     csrfToken = data.csrf_token;
     return csrfToken;
   }

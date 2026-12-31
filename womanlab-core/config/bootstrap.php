@@ -46,12 +46,17 @@ $env = static function (string $key, string $default = ''): string {
 date_default_timezone_set($env('APP_TIMEZONE', 'America/Santiago'));
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    // Solo exige HTTPS real (o proxy que lo confirme); nunca lo degrada si el server ya reporta HTTPS.
+    $isSecureRequest = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+        || ($_SERVER['SERVER_PORT'] ?? null) == 443
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+
     session_name('womanlab_session');
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
         'domain' => '',
-        'secure' => true,
+        'secure' => $isSecureRequest,
         'httponly' => true,
         'samesite' => 'Strict',
     ]);

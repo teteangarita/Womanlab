@@ -201,12 +201,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderMemberships(entries) {
-    const grid = document.getElementById('carouselTrack');
+    const grid = document.getElementById('plans-grid');
     const promotionsGrid = document.getElementById('promotionsGrid');
     if (!grid) return;
 
     const sortedEntries = [...entries].sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
-    const regularEntries = sortedEntries.filter(entry => !Number(entry.es_promocion));
+    const resolvePrice = entry => {
+      const product = entry.product_sku ? catalogById.get(entry.product_sku) : null;
+      return Number(product?.precio ?? entry.price ?? 0);
+    };
+    const regularEntries = sortedEntries
+      .filter(entry => !Number(entry.es_promocion))
+      .sort((a, b) => resolvePrice(a) - resolvePrice(b));
     const promotionEntries = sortedEntries.filter(entry => Number(entry.es_promocion));
     grid.replaceChildren();
 
@@ -656,8 +662,8 @@ document.addEventListener('DOMContentLoaded', () => {
     currentMembershipFilter = cycle === 'all' || Object.prototype.hasOwnProperty.call(membershipCycles, cycle)
       ? cycle
       : 'all';
-    const track = document.getElementById('carouselTrack');
-    if (!track) return;
+    const grid = document.getElementById('plans-grid');
+    if (!grid) return;
 
     document.querySelectorAll('.cycle-btn').forEach(button => {
       const isSelected = button.dataset.cycle === currentMembershipFilter;
@@ -665,12 +671,10 @@ document.addEventListener('DOMContentLoaded', () => {
       button.setAttribute('aria-pressed', String(isSelected));
     });
 
-    track.querySelectorAll('.pricing-card').forEach(card => {
+    grid.querySelectorAll('.pricing-card').forEach(card => {
       card.hidden = currentMembershipFilter !== 'all'
         && (card.dataset.cycle || 'monthly') !== currentMembershipFilter;
     });
-    track.scrollLeft = 0;
-    setupMembershipCarousel();
   }
 
   const filterBtns = document.querySelectorAll('.filter-btn');
@@ -1056,67 +1060,6 @@ document.addEventListener('DOMContentLoaded', () => {
       btnStartPayment.disabled = false;
     }
   });
-
-  function setupMembershipCarousel() {
-    const carousel = document.getElementById('pricingCarousel');
-    const track = document.getElementById('carouselTrack');
-    const prev = document.getElementById('prevSlideBtn');
-    const next = document.getElementById('nextSlideBtn');
-    const dotsContainer = document.getElementById('carouselDots');
-    if (!carousel || !track || !prev || !next || !dotsContainer) return;
-
-    const slides = () => [...track.querySelectorAll('.pricing-card:not([hidden])')];
-    let activeIndex = 0;
-
-    const updateDots = () => {
-      const cards = slides();
-      dotsContainer.replaceChildren();
-      prev.disabled = cards.length < 2;
-      next.disabled = cards.length < 2;
-      cards.forEach((_, index) => {
-        const dot = document.createElement('button');
-        dot.type = 'button';
-        dot.className = `carousel-dot${index === activeIndex ? ' active' : ''}`;
-        dot.dataset.slide = String(index);
-        dot.setAttribute('aria-label', `Mostrar plan ${index + 1}`);
-        dot.setAttribute('aria-current', index === activeIndex ? 'true' : 'false');
-        dot.addEventListener('click', () => goTo(index));
-        dotsContainer.append(dot);
-      });
-    };
-
-    const goTo = index => {
-      const cards = slides();
-      if (!cards.length) return;
-      activeIndex = (index + cards.length) % cards.length;
-      cards[activeIndex].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
-      updateDots();
-    };
-
-    prev.onclick = () => goTo(activeIndex - 1);
-    next.onclick = () => goTo(activeIndex + 1);
-
-    track.onscroll = () => {
-      const cards = slides();
-      if (!cards.length) return;
-      const left = track.scrollLeft;
-      let nearest = 0;
-      let distance = Infinity;
-      cards.forEach((card, index) => {
-        const cardDistance = Math.abs(card.offsetLeft - track.offsetLeft - left);
-        if (cardDistance < distance) {
-          distance = cardDistance;
-          nearest = index;
-        }
-      });
-      if (nearest !== activeIndex) {
-        activeIndex = nearest;
-        updateDots();
-      }
-    };
-
-    updateDots();
-  }
 
   filterMembershipCards(currentMembershipFilter);
 });

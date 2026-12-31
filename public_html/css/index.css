@@ -526,14 +526,27 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .hero-content {
-  max-width: 600px;
-  width: 100%;
-  margin-inline: auto;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+    max-width: 100%;          /* Permite que el contenido use todo el ancho */
+    width: 100%;
+    margin-inline: 0;         /* Quita el centrado automático de la caja */
+    text-align: left;         /* Alinea el texto a la izquierda */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;  /* Alinea los elementos hijos a la izquierda */
 }
+
+.hero-title {
+    font-size: clamp(1.4rem, 4.5vw, 3.4rem);
+    line-height: 1.1;
+    margin-bottom: 1.25rem;
+    text-align: left;         /* Alinea el título a la izquierda */
+    margin-inline: 0;         /* Quita el centrado automático del título */
+    white-space: nowrap;      /* Mantiene el texto en una sola línea */
+    width: max-content;
+    max-width: 100%;
+}
+
+/* Elimina la llave de cierre extra */
 
 .hero-badge {
   display: flex;
@@ -553,17 +566,6 @@ h1, h2, h3, h4, h5, h6 {
   margin: 0 auto 1.5rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-
-.hero-title {
-  font-size: clamp(2.25rem, 4.5vw + 1rem, 3.4rem);
-  line-height: 1.1;
-  margin-bottom: 1.25rem;
-  text-align: center;
-  margin-inline: auto;
-  max-width: none;
-  width: max-content;
-  white-space: nowrap;
 }
 
 .gradient-text {
@@ -735,6 +737,10 @@ h1, h2, h3, h4, h5, h6 {
 
 .memberships-section {
   padding: 5rem 0;
+}
+
+.plans-block {
+  margin-bottom: 3rem;
 }
 
 .billing-options {

@@ -42,7 +42,7 @@ async function storefront(loginSucceeds, logoutMode = 'success') {
   let onReady;
   const document = {
     currentScript: { src: 'https://example.test/shop/js/app.js' },
-    getElementById: id => id === 'carouselTrack' ? null : element(id),
+    getElementById: id => id === 'plans-grid' ? null : element(id),
     querySelector: () => null,
     querySelectorAll: selector => selector === '.btn-add-cart' || selector === '.btn-add-plan, .btn-add-service, .btn-add-cart' ? [button] : [],
     addEventListener: (event, handler) => { if (event === 'DOMContentLoaded') onReady = handler; },
