@@ -546,6 +546,34 @@ h1, h2, h3, h4, h5, h6 {
     max-width: 100%;
 }
 
+.hero-title-brand {
+  font-family: 'Montserrat', 'Outfit', sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  color: #ffffff;
+}
+
+.hero-subtitle {
+  display: inline-block;
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: clamp(0.95rem, 2.4vw, 1.6rem);
+  white-space: nowrap;
+}
+
+.hero-subtitle-accent {
+  font-weight: 800;
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  -webkit-text-fill-color: var(--primary);
+  color: var(--primary);
+}
+
 /* Elimina la llave de cierre extra */
 
 .hero-badge {
@@ -2365,6 +2393,9 @@ dialog.modal-container::backdrop {
   .hero-title {
     max-width: 100%;
     width: auto;
+    white-space: normal;
+  }
+  .hero-subtitle {
     white-space: normal;
   }
   .hero-stats-bar {
