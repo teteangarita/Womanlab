@@ -516,7 +516,8 @@ h1, h2, h3, h4, h5, h6 {
   flex: 1;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  padding-left: clamp(2rem, 28vw, 380px);
 }
 
 .hero-bottom-row {
@@ -526,7 +527,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .hero-content {
-    max-width: 100%;          /* Permite que el contenido use todo el ancho */
+    max-width: 680px;
     width: 100%;
     margin-inline: 0;         /* Quita el centrado automático de la caja */
     text-align: left;         /* Alinea el texto a la izquierda */
@@ -536,9 +537,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .hero-title {
-    font-size: clamp(1.4rem, 4.5vw, 3.4rem);
-    line-height: 1.1;
-    margin-bottom: 1.25rem;
+    line-height: 1.0;
+    margin: 0 0 0.65rem 0;
     text-align: left;         /* Alinea el título a la izquierda */
     margin-inline: 0;         /* Quita el centrado automático del título */
     white-space: nowrap;      /* Mantiene el texto en una sola línea */
@@ -549,9 +549,10 @@ h1, h2, h3, h4, h5, h6 {
 .hero-title-brand {
   font-family: 'Montserrat', 'Outfit', sans-serif;
   font-weight: 800;
+  font-size: clamp(2.6rem, 5.2vw, 4.5rem);
+  line-height: 1.0;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  line-height: 1.05;
   color: #ffffff;
 }
 
@@ -561,12 +562,14 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  font-size: clamp(0.95rem, 2.4vw, 1.6rem);
+  font-size: clamp(0.95rem, 1.55vw, 1.38rem);
+  line-height: 1.2;
+  margin: 0 0 1.25rem 0;
   white-space: nowrap;
 }
 
 .hero-subtitle-accent {
-  font-weight: 800;
+  font-weight: 700;
   background: none;
   -webkit-background-clip: initial;
   background-clip: initial;
@@ -590,10 +593,10 @@ h1, h2, h3, h4, h5, h6 {
   border: 1px solid rgba(168, 85, 247, 0.35);
   color: var(--secondary);
   font-weight: 700;
-  font-size: 0.85rem;
-  margin: 0 auto 1.5rem;
+  font-size: 0.78rem;
+  margin: 0 0 1.1rem 0;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
 }
 
 .gradient-text {
@@ -604,11 +607,10 @@ h1, h2, h3, h4, h5, h6 {
 
 .hero-desc {
   color: var(--text-muted);
-  font-size: 1.1rem;
-  margin-bottom: 1.5rem;
-  max-width: 580px;
-  text-align: center;
-  margin-inline: auto;
+  font-size: clamp(0.95rem, 1.1vw, 1.08rem);
+  margin: 0 0 1.75rem 0;
+  max-width: 480px;
+  text-align: left;
 }
 
 .hero-cta {
@@ -2389,14 +2391,23 @@ dialog.modal-container::backdrop {
   }
   .hero-inner {
     align-items: flex-start;
+    padding-left: 0;
+  }
+  .hero-content {
+    max-width: 100%;
+    margin-inline: auto;
   }
   .hero-title {
     max-width: 100%;
     width: auto;
     white-space: normal;
   }
+  .hero-title-brand {
+    font-size: clamp(2rem, 9vw, 3rem);
+  }
   .hero-subtitle {
     white-space: normal;
+    font-size: clamp(0.85rem, 3.2vw, 1.2rem);
   }
   .hero-stats-bar {
     justify-content: center;
